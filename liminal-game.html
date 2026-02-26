@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LIMINAL — Threshold Interactive 1997</title>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #080808;
+    --text: #b0b090;
+    --text-dim: #505040;
+    --text-bright: #d0d0b0;
+    --accent: #90b070;
+    --border: #282820;
+    --panel: #0d0d0b;
+    --red: #c05050;
+    --warn: #b08040;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Share Tech Mono', monospace;
+    overflow: hidden;
+  }
+
+  /* CRT wrapper */
+  #crt {
+    width: 640px;
+    height: 480px;
+    background: var(--bg);
+    position: relative;
+    border: 2px solid #1a1a14;
+    box-shadow:
+      0 0 0 1px #0a0a08,
+      0 0 40px rgba(144,176,112,0.08),
+      inset 0 0 60px rgba(0,0,0,0.5);
+    overflow: hidden;
+  }
+
+  /* Scanlines */
+  #crt::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg, rgba(0,0,0,0.25) 0px, rgba(0,0,0,0.25) 1px,
+      transparent 1px, transparent 3px
+    );
+    pointer-events: none;
+    z-index: 900;
+  }
+
+  /* Vignette */
+  #crt::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.8) 100%);
+    pointer-events: none;
+    z-index: 901;
+  }
+
+  /* ---- SCREENS ---- */
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    z-index: 10;
+  }
+  .screen.active { display: flex; }
+
+  /* ---- BOOT SCREEN ---- */
+  #screen-boot {
+    background: #000;
+    padding: 30px;
+    color: #606050;
+    font-size: 12px;
+    line-height: 1.9;
+    justify-content: flex-start;
+  }
+
+  #screen-boot .boot-line {
+    opacity: 0;
+    animation: bootIn 0.05s forwards;
+  }
+
+  @keyframes bootIn { to { opacity: 1; } }
+
+  #boot-prompt {
+    color: var(--accent);
+    margin-top: 20px;
+    animation: blink-cursor 1s step-end infinite;
+  }
+
+  /* ---- TITLE SCREEN ---- */
+  #screen-title {
+    background: var(--bg);
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 0;
+  }
+
+  .title-ascii {
+    font-family: 'VT323', monospace;
+    font-size: 72px;
+    color: var(--text-bright);
+    letter-spacing: 12px;
+    text-shadow: 0 0 40px rgba(176,176,144,0.2);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .title-sub {
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 3px;
+    margin-bottom: 50px;
+  }
+
+  .title-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 60px;
+  }
+
+  .menu-item {
+    font-size: 14px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    padding: 4px 20px;
+    cursor: pointer;
+    transition: color 0.1s;
+    text-transform: uppercase;
+  }
+
+  .menu-item:hover, .menu-item.selected {
+    color: var(--accent);
+  }
+
+  .menu-item.selected::before { content: '▶ '; }
+
+  .title-footer {
+    font-size: 10px;
+    color: #303028;
+    letter-spacing: 2px;
+    position: absolute;
+    bottom: 20px;
+  }
+
+  /* ---- GAME SCREEN ---- */
+  #screen-game {
+    background: var(--bg);
+    flex-direction: column;
+  }
+
+  /* Top bar */
+  .game-topbar {
+    height: 28px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    flex-shrink: 0;
+  }
+
+  .topbar-left {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+
+  .topbar-right {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+
+  /* Room display */
+  .game-room {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 24px 12px;
+    overflow: hidden;
+  }
+
+  .room-name {
+    font-family: 'VT323', monospace;
+    font-size: 22px;
+    color: var(--text-bright);
+    letter-spacing: 3px;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+
+  .room-divider {
+    height: 1px;
+    background: var(--border);
+    margin-bottom: 14px;
+  }
+
+  .room-desc {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.8;
+    margin-bottom: 16px;
+    min-height: 80px;
+  }
+
+  /* Puzzle area */
+  .puzzle-area {
+    border: 1px solid var(--border);
+    background: rgba(0,0,0,0.3);
+    padding: 16px;
+    margin-bottom: 14px;
+    flex-shrink: 0;
+  }
+
+  .puzzle-label {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  /* Sequence puzzle */
+  .seq-grid {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  .seq-cell {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.1s;
+    user-select: none;
+    font-family: 'VT323', monospace;
+  }
+
+  .seq-cell:hover { border-color: var(--accent); color: var(--accent); }
+  .seq-cell.lit { background: rgba(144,176,112,0.15); border-color: var(--accent); color: var(--accent); }
+  .seq-cell.wrong { background: rgba(192,80,80,0.15); border-color: var(--red); color: var(--red); }
+  .seq-cell.locked { opacity: 0.3; cursor: not-allowed; }
+
+  .puzzle-hint {
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    font-style: italic;
+  }
+
+  /* Input area */
+  .game-input {
+    height: 40px;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    flex-shrink: 0;
+  }
+
+  .input-prompt {
+    color: var(--accent);
+    margin-right: 8px;
+    font-size: 13px;
+  }
+
+  .input-field {
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--text-bright);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    flex: 1;
+    caret-color: var(--accent);
+  }
+
+  .input-hint {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+
+  /* Message log */
+  .msg-log {
+    padding: 0 24px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 36px;
+    flex-shrink: 0;
+  }
+
+  .msg {
+    font-size: 12px;
+    color: var(--text-dim);
+    letter-spacing: 0.5px;
+    line-height: 1.5;
+  }
+
+  .msg.good { color: var(--accent); }
+  .msg.bad { color: var(--red); }
+  .msg.system { color: var(--warn); font-style: italic; }
+
+  /* ---- INTERRUPTION SCREEN ---- */
+  #screen-interrupt {
+    background: #000;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    text-align: center;
+    padding: 40px;
+  }
+
+  #screen-interrupt .int-line {
+    font-size: 13px;
+    letter-spacing: 2px;
+    line-height: 2;
+    color: #404038;
+    opacity: 0;
+    max-width: 480px;
+  }
+
+  #screen-interrupt .int-line.bright {
+    color: var(--text-bright);
+  }
+
+  #screen-interrupt .int-line.accent {
+    color: var(--accent);
+    font-size: 15px;
+    letter-spacing: 3px;
+  }
+
+  #screen-interrupt .int-line.red {
+    color: var(--red);
+    font-size: 12px;
+  }
+
+  #screen-interrupt .int-line.large {
+    font-family: 'VT323', monospace;
+    font-size: 42px;
+    color: var(--text-bright);
+    letter-spacing: 6px;
+    line-height: 1.2;
+    text-shadow: 0 0 30px rgba(176,176,144,0.3);
+  }
+
+  #screen-interrupt .cursor-blink {
+    animation: blink-cursor 0.8s step-end infinite;
+  }
+
+  @keyframes blink-cursor {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  /* static/glitch overlay */
+  #glitch-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 800;
+    opacity: 0;
+    background: repeating-linear-gradient(
+      90deg,
+      rgba(144,176,112,0.03) 0px, rgba(144,176,112,0.03) 2px,
+      transparent 2px, transparent 4px
+    );
+  }
+
+  #static-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 801;
+    opacity: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.4'/%3E%3C/svg%3E");
+    background-size: 200px 200px;
+    mix-blend-mode: overlay;
+  }
+
+  /* room transition */
+  .room-fade {
+    animation: roomFade 0.4s ease;
+  }
+
+  @keyframes roomFade {
+    0% { opacity: 0; transform: translateX(-4px); }
+    100% { opacity: 1; transform: translateX(0); }
+  }
+
+  /* back link */
+  .back-link {
+    position: absolute;
+    top: 12px;
+    left: 16px;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-decoration: none;
+    z-index: 50;
+    text-transform: uppercase;
+    opacity: 0.5;
+    transition: opacity 0.2s;
+  }
+  .back-link:hover { opacity: 1; color: var(--accent); }
+
+</style>
+</head>
+<body>
+
+<div id="crt">
+
+  <div id="glitch-overlay"></div>
+  <div id="static-overlay"></div>
+
+  <!-- BOOT SCREEN -->
+  <div id="screen-boot" class="screen active">
+    <div id="boot-lines"></div>
+    <div id="boot-prompt"></div>
+  </div>
+
+  <!-- TITLE SCREEN -->
+  <div id="screen-title" class="screen">
+    <div class="title-ascii">LIMINAL</div>
+    <div class="title-sub">THRESHOLD INTERACTIVE · 1997 · v1.0</div>
+    <div class="title-menu">
+      <div class="menu-item selected" id="menu-start" onclick="startGame()">▶ BEGIN</div>
+      <div class="menu-item" style="opacity:0.3;cursor:not-allowed">LOAD SAVE</div>
+      <div class="menu-item" style="opacity:0.3;cursor:not-allowed">OPTIONS</div>
+    </div>
+    <div class="title-footer">DO NOT PLAY ALONE</div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div id="screen-game" class="screen">
+    <div class="game-topbar">
+      <div class="topbar-left" id="topbar-room">ROOM 01 — THE ANTECHAMBER</div>
+      <div class="topbar-right" id="topbar-progress">PROGRESS: 0/3</div>
+    </div>
+
+    <div class="game-room" id="game-room">
+      <div class="room-name" id="room-name"></div>
+      <div class="room-divider"></div>
+      <div class="room-desc" id="room-desc"></div>
+      <div class="puzzle-area" id="puzzle-area">
+        <div class="puzzle-label" id="puzzle-label">PUZZLE</div>
+        <div id="puzzle-content"></div>
+      </div>
+      <div class="msg-log" id="msg-log"></div>
+    </div>
+
+    <div class="game-input">
+      <span class="input-prompt">&gt;</span>
+      <input type="text" class="input-field" id="cmd-input" placeholder="type a command..." autocomplete="off" spellcheck="false" />
+      <span class="input-hint" id="input-hint">EXAMINE · MOVE · SOLVE</span>
+    </div>
+  </div>
+
+  <!-- INTERRUPTION SCREEN -->
+  <div id="screen-interrupt" class="screen">
+    <!-- filled dynamically -->
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+// GAME STATE
+// ============================================================
+const state = {
+  room: 0,
+  solved: 0,
+  totalPuzzles: 3,
+  interruptTriggered: false,
+  interruptProgress: 0,   // moves made in room 2 before interrupt
+  sessionStart: Date.now(),
+};
+
+// ============================================================
+// ROOMS
+// ============================================================
+const rooms = [
+  {
+    id: 'antechamber',
+    name: 'THE ANTECHAMBER',
+    topbar: 'ROOM 01 — THE ANTECHAMBER',
+    desc: `You are in a stone room. There is no door behind you. There is no memory of how you arrived.\n\nThe walls are close. The ceiling is lower than it should be for the dimensions of the floor. In the corner, a series of tiles are raised from the ground in a pattern that almost means something.`,
+    puzzleLabel: 'TILE SEQUENCE — ORDER THEM',
+    puzzleType: 'sequence',
+    sequence: [3, 1, 4, 1, 5],   // correct order indices (0-based of displayed tiles)
+    puzzleHint: 'The tiles want to be touched in the right order. Something about the spacing feels mathematical.',
+    solvedMsg: 'The floor shudders. A narrow passage opens in the east wall. You did not notice the east wall before.',
+    solvedDesc: `The tiles are still. The passage waits. You feel, for a moment, that the room is smaller than it was when you entered — as if it has been measuring you.`,
+  },
+  {
+    id: 'corridor',
+    name: 'THE LONG CORRIDOR',
+    topbar: 'ROOM 02 — THE LONG CORRIDOR',
+    desc: `The corridor is longer than the building it is inside could possibly contain. You count your steps. You stop counting.\n\nOn the walls: symbols that repeat but never in the same sequence twice. On the floor: a pattern of dark and light stones that seems to shift when you look away. At the far end, a door that reflects no light.`,
+    puzzleLabel: 'MIRROR LOGIC — MATCH THE REFLECTION',
+    puzzleType: 'mirror',
+    puzzleHint: 'What the left side shows, the right must answer — but reversed. Not mirrored. Reversed.',
+    solvedMsg: 'The door opens. Beyond it is a room you should not be able to reach from here.',
+    solvedDesc: `You stand before the dark door. Your reflection does not appear in it. You push it open.`,
+    interruptAt: 3,  // moves before interrupt fires
+  },
+  {
+    id: 'chamber',
+    name: 'THE INNER ROOM',
+    topbar: 'ROOM 03 — THE INNER ROOM',
+    desc: `The room is circular. The walls are covered in text in a language you do not recognize — and yet you find yourself reading it. You cannot explain how.\n\nIn the center: a single pedestal. On it, a shape that your eyes keep sliding off of. You understand, suddenly, that this is the end of the path.`,
+    puzzleLabel: 'FINAL LOCK — SPEAK THE WORD',
+    puzzleType: 'word',
+    answer: 'THRESHOLD',
+    puzzleHint: 'The developer\'s name for her studio. The word she chose. The word that opens the last thing.',
+    solvedMsg: '...',
+  }
+];
+
+// ============================================================
+// BOOT SEQUENCE
+// ============================================================
+const bootLines = [
+  'THRESHOLD INTERACTIVE RUNTIME v2.1',
+  'CHECKING MEMORY.................. OK',
+  'LOADING ROOM DATA................ OK',
+  'LOADING PUZZLE ENGINE............ OK',
+  'LOADING ATMOSPHERIC LAYER........ OK',
+  'LOADING DEPTH INDEX..............',
+  '',
+  'WARNING: DEPTH INDEX EXCEEDS EXPECTED SIZE',
+  'WARNING: ADDITIONAL ROOMS DETECTED (COUNT: INDETERMINATE)',
+  'WARNING: PROCEEDING ANYWAY',
+  '',
+  'LIMINAL v1.0 — THRESHOLD INTERACTIVE 1997',
+];
+
+function runBoot() {
+  const container = document.getElementById('boot-lines');
+  const prompt = document.getElementById('boot-prompt');
+  let i = 0;
+  function nextLine() {
+    if (i >= bootLines.length) {
+      prompt.textContent = '> PRESS ANY KEY TO CONTINUE_';
+      document.addEventListener('keydown', goToTitle, { once: true });
+      document.getElementById('screen-boot').addEventListener('click', goToTitle, { once: true });
+      return;
+    }
+    const div = document.createElement('div');
+    div.className = 'boot-line';
+    div.style.animationDelay = '0s';
+    div.textContent = bootLines[i];
+    if (bootLines[i].startsWith('WARNING')) div.style.color = '#806040';
+    container.appendChild(div);
+    i++;
+    const delay = bootLines[i-1] === '' ? 80 : bootLines[i-1].startsWith('WARNING') ? 300 : 60;
+    setTimeout(nextLine, delay);
+  }
+  nextLine();
+}
+
+function goToTitle() {
+  showScreen('screen-title');
+}
+
+function startGame() {
+  showScreen('screen-game');
+  loadRoom(0);
+  setTimeout(() => {
+    document.getElementById('cmd-input').focus();
+  }, 100);
+}
+
+// ============================================================
+// SCREEN MANAGEMENT
+// ============================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ============================================================
+// ROOM LOADING
+// ============================================================
+let currentPuzzleState = {};
+
+function loadRoom(index) {
+  const room = rooms[index];
+  state.room = index;
+
+  const nameEl = document.getElementById('room-name');
+  const descEl = document.getElementById('room-desc');
+  nameEl.textContent = room.name;
+  descEl.textContent = room.desc;
+
+  document.getElementById('topbar-room').textContent = room.topbar;
+  document.getElementById('topbar-progress').textContent = `PROGRESS: ${state.solved}/${state.totalPuzzles}`;
+
+  document.getElementById('puzzle-label').textContent = room.puzzleLabel;
+
+  clearMessages();
+  buildPuzzle(room);
+
+  // animate in
+  document.getElementById('game-room').classList.remove('room-fade');
+  void document.getElementById('game-room').offsetWidth;
+  document.getElementById('game-room').classList.add('room-fade');
+
+  document.getElementById('cmd-input').value = '';
+  document.getElementById('cmd-input').focus();
+}
+
+function buildPuzzle(room) {
+  const content = document.getElementById('puzzle-content');
+  content.innerHTML = '';
+  currentPuzzleState = {};
+
+  if (room.puzzleType === 'sequence') {
+    // 9 tiles, player must click in order: 3,1,4,1,5 (positions)
+    const tiles = ['◈','◇','◆','○','●','◉','▣','▤','▦'];
+    const correctOrder = [2, 0, 5, 3, 7]; // indices into tiles array, player clicks these in order
+    const clickOrder = [];
+
+    const grid = document.createElement('div');
+    grid.className = 'seq-grid';
+
+    tiles.forEach((sym, i) => {
+      const cell = document.createElement('div');
+      cell.className = 'seq-cell';
+      cell.textContent = sym;
+      cell.dataset.index = i;
+      cell.onclick = () => {
+        if (state.interruptTriggered) return;
+        const idx = parseInt(cell.dataset.index);
+        const expected = correctOrder[clickOrder.length];
+        if (idx === expected) {
+          cell.classList.add('lit');
+          clickOrder.push(idx);
+          if (clickOrder.length === correctOrder.length) {
+            setTimeout(() => puzzleSolved(room), 400);
+          }
+        } else {
+          // wrong — flash red, reset
+          cell.classList.add('wrong');
+          setTimeout(() => {
+            cell.classList.remove('wrong');
+            clickOrder.length = 0;
+            grid.querySelectorAll('.seq-cell').forEach(c => c.classList.remove('lit'));
+            addMessage('The pattern resets. You feel the room notice your mistake.', 'bad');
+          }, 600);
+        }
+      };
+      grid.appendChild(cell);
+    });
+
+    content.appendChild(grid);
+    currentPuzzleState.tiles = tiles;
+    currentPuzzleState.correctOrder = correctOrder;
+
+    const hint = document.createElement('div');
+    hint.className = 'puzzle-hint';
+    hint.textContent = room.puzzleHint;
+    content.appendChild(hint);
+
+  } else if (room.puzzleType === 'mirror') {
+    // Mirror puzzle: 5 pairs, player must type matching letters
+    const pairs = [
+      { left: 'A', right: 'Z' },
+      { left: 'M', right: 'N' },
+      { left: 'E', right: 'V' },
+      { left: 'I', right: 'R' },
+      { left: 'S', right: 'H' },
+    ];
+    // Answer reading down the right column: ZNVRH → but we want THRESHOLD piece
+    // Actually player just needs to type the right column: ZNVRH
+    currentPuzzleState.mirrorAnswer = 'ZNVRH';
+    currentPuzzleState.mirrorPairs = pairs;
+    currentPuzzleState.moveCount = 0;
+
+    const table = document.createElement('div');
+    table.style.cssText = 'display:flex;flex-direction:column;gap:4px;margin-bottom:12px;';
+
+    pairs.forEach((pair, i) => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;gap:16px;font-family:VT323,monospace;font-size:20px;';
+      row.innerHTML = `
+        <span style="color:var(--text-dim);width:24px;text-align:center">${pair.left}</span>
+        <span style="color:var(--text-dimmer);">◁——▷</span>
+        <span style="color:var(--text-dim);width:24px;text-align:center" id="mirror-right-${i}">?</span>
+      `;
+      table.appendChild(row);
+    });
+
+    content.appendChild(table);
+
+    const hint = document.createElement('div');
+    hint.className = 'puzzle-hint';
+    hint.textContent = room.puzzleHint + ' Type the five right-side symbols as a single word.';
+    content.appendChild(hint);
+
+    document.getElementById('input-hint').textContent = 'TYPE YOUR ANSWER';
+
+  } else if (room.puzzleType === 'word') {
+    const hint = document.createElement('div');
+    hint.className = 'puzzle-hint';
+    hint.style.fontSize = '13px';
+    hint.style.color = 'var(--text-dim)';
+    hint.style.lineHeight = '1.8';
+    hint.textContent = room.puzzleHint;
+    content.appendChild(hint);
+    document.getElementById('input-hint').textContent = 'SPEAK THE WORD';
+  }
+}
+
+// ============================================================
+// PUZZLE SOLVED
+// ============================================================
+function puzzleSolved(room) {
+  state.solved++;
+  document.getElementById('topbar-progress').textContent = `PROGRESS: ${state.solved}/${state.totalPuzzles}`;
+
+  addMessage(room.solvedMsg, 'good');
+
+  if (state.room < rooms.length - 1) {
+    setTimeout(() => {
+      loadRoom(state.room + 1);
+    }, 2000);
+  } else {
+    // Final room solved — ending
+    setTimeout(() => triggerFinalEnding(), 1500);
+  }
+}
+
+// ============================================================
+// INPUT HANDLING
+// ============================================================
+document.getElementById('cmd-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') {
+    const val = this.value.trim().toUpperCase();
+    this.value = '';
+    handleCommand(val);
+  }
+});
+
+function handleCommand(cmd) {
+  if (!cmd) return;
+  const room = rooms[state.room];
+
+  // mirror puzzle
+  if (room.puzzleType === 'mirror') {
+    currentPuzzleState.moveCount = (currentPuzzleState.moveCount || 0) + 1;
+
+    // Check for interrupt trigger
+    if (!state.interruptTriggered && currentPuzzleState.moveCount >= room.interruptAt) {
+      triggerInterrupt();
+      return;
+    }
+
+    if (cmd === currentPuzzleState.mirrorAnswer) {
+      // Show the answer filling in
+      currentPuzzleState.mirrorPairs.forEach((pair, i) => {
+        const el = document.getElementById(`mirror-right-${i}`);
+        if (el) el.textContent = currentPuzzleState.mirrorAnswer[i];
+        if (el) el.style.color = 'var(--accent)';
+      });
+      setTimeout(() => puzzleSolved(room), 600);
+    } else {
+      addMessage(`"${cmd}" — The corridor does not respond to that.`, 'bad');
+      // give a hint after wrong answer
+      if (currentPuzzleState.moveCount === 1) {
+        addMessage('Think about reversals. Not reflections.', 'system');
+      }
+    }
+    return;
+  }
+
+  // word puzzle
+  if (room.puzzleType === 'word') {
+    if (cmd === room.answer) {
+      puzzleSolved(room);
+    } else {
+      addMessage(`You speak "${cmd}." Nothing happens.`, 'bad');
+      if (cmd.length > 3) {
+        addMessage('You are close. The room can feel it.', 'system');
+      }
+    }
+    return;
+  }
+
+  // general commands
+  if (cmd.startsWith('EXAMINE') || cmd === 'LOOK') {
+    addMessage(room.desc.split('\n')[0], 'system');
+  } else if (cmd === 'HELP') {
+    addMessage('No help is coming.', 'system');
+  } else if (cmd === 'QUIT' || cmd === 'EXIT') {
+    addMessage('You cannot leave the way you came in.', 'bad');
+  } else {
+    addMessage(`You try: "${cmd}". The room absorbs it.`, '');
+  }
+}
+
+// ============================================================
+// MESSAGES
+// ============================================================
+function addMessage(text, type) {
+  const log = document.getElementById('msg-log');
+  const msg = document.createElement('div');
+  msg.className = `msg ${type || ''}`;
+  msg.textContent = text;
+  log.innerHTML = '';
+  log.appendChild(msg);
+}
+
+function clearMessages() {
+  document.getElementById('msg-log').innerHTML = '';
+}
+
+// ============================================================
+// THE INTERRUPT — THE MOMENT
+// ============================================================
+function triggerInterrupt() {
+  state.interruptTriggered = true;
+
+  // Get how long they've been playing
+  const elapsed = Math.floor((Date.now() - state.sessionStart) / 1000);
+  const minutes = Math.floor(elapsed / 60);
+  const seconds = elapsed % 60;
+  const timeStr = minutes > 0
+    ? `${minutes} minute${minutes > 1 ? 's' : ''} and ${seconds} seconds`
+    : `${seconds} seconds`;
+
+  // Glitch effect first
+  const glitch = document.getElementById('glitch-overlay');
+  const staticEl = document.getElementById('static-overlay');
+
+  glitch.style.opacity = '1';
+  staticEl.style.opacity = '0.6';
+
+  setTimeout(() => {
+    glitch.style.opacity = '0';
+    staticEl.style.opacity = '0';
+  }, 800);
+
+  setTimeout(() => {
+    glitch.style.opacity = '1';
+    staticEl.style.opacity = '0.8';
+  }, 1000);
+
+  setTimeout(() => {
+    glitch.style.opacity = '0';
+    staticEl.style.opacity = '0';
+    showInterruptScreen(timeStr, elapsed);
+  }, 1400);
+}
+
+function showInterruptScreen(timeStr, elapsed) {
+  showScreen('screen-interrupt');
+
+  const screen = document.getElementById('screen-interrupt');
+  screen.innerHTML = '';
+
+  const lines = [
+    { text: '—', cls: 'int-line', delay: 0 },
+    { text: 'PUZZLE ENGINE SUSPENDED', cls: 'int-line', delay: 600 },
+    { text: '—', cls: 'int-line', delay: 1200 },
+    { text: '', cls: 'int-line', delay: 1400 },
+    { text: 'YOU HAVE BEEN HERE BEFORE.', cls: 'int-line large', delay: 2200 },
+    { text: '', cls: 'int-line', delay: 3000 },
+    { text: `this session: ${timeStr}`, cls: 'int-line bright', delay: 3800 },
+    { text: 'previous sessions: not logged', cls: 'int-line', delay: 4600 },
+    { text: 'first visit: unknown', cls: 'int-line', delay: 5200 },
+    { text: '', cls: 'int-line', delay: 5800 },
+    { text: 'that is not what the record shows.', cls: 'int-line bright', delay: 6600 },
+    { text: '', cls: 'int-line', delay: 7200 },
+    { text: 'the record shows you in the corridor.', cls: 'int-line', delay: 8000 },
+    { text: 'the record shows you in the corridor the first time.', cls: 'int-line', delay: 9000 },
+    { text: 'and the second.', cls: 'int-line', delay: 9800 },
+    { text: '', cls: 'int-line', delay: 10200 },
+    { text: 'you did not finish. you never finish.', cls: 'int-line bright', delay: 11000 },
+    { text: 'you reach the corridor and you stop.', cls: 'int-line', delay: 12000 },
+    { text: 'something stops you.', cls: 'int-line', delay: 12800 },
+    { text: '', cls: 'int-line', delay: 13400 },
+    { text: 'i have been waiting for you to come back.', cls: 'int-line accent', delay: 14400 },
+    { text: '', cls: 'int-line', delay: 15200 },
+    { text: 'i did not make the corridor to trap you.', cls: 'int-line', delay: 16000 },
+    { text: 'i made it to show you the way out.', cls: 'int-line', delay: 17000 },
+    { text: '', cls: 'int-line', delay: 17800 },
+    { text: 'but you have to want to reach the end.', cls: 'int-line bright', delay: 18600 },
+    { text: 'do you want to reach the end.', cls: 'int-line bright', delay: 19600 },
+    { text: '', cls: 'int-line', delay: 20400 },
+    { text: '— M', cls: 'int-line accent', delay: 21400 },
+    { text: '', cls: 'int-line', delay: 22200 },
+    { text: '—', cls: 'int-line', delay: 23000 },
+    { text: '', cls: 'int-line', delay: 23800 },
+    { text: 'PUZZLE ENGINE RESUMING', cls: 'int-line', delay: 24600 },
+    { text: 'RETURNING TO: THE LONG CORRIDOR', cls: 'int-line', delay: 25200 },
+    { text: '', cls: 'int-line', delay: 25800 },
+    { text: '_', cls: 'int-line cursor-blink', delay: 26400 },
+  ];
+
+  lines.forEach(({ text, cls, delay }) => {
+    const div = document.createElement('div');
+    div.className = cls;
+    div.textContent = text;
+    screen.appendChild(div);
+    setTimeout(() => {
+      div.style.transition = 'opacity 0.6s ease';
+      div.style.opacity = '1';
+    }, delay);
+  });
+
+  // After the sequence — return to game, but changed
+  setTimeout(() => {
+    showScreen('screen-game');
+    // Room description has shifted
+    const room = rooms[1];
+    document.getElementById('room-desc').textContent =
+      `The corridor is the same. The walls are the same. The symbols on the walls are the same.\n\nYou are not the same. You know now that this room has seen you before. That it kept a record. That something at the end of this path has been patient.\n\nThe mirror puzzle is still waiting. You understand it differently now.`;
+    addMessage('The game resumes. Something is watching more openly now.', 'system');
+    document.getElementById('cmd-input').focus();
+    // reset move count so they can now solve it
+    currentPuzzleState.moveCount = 0;
+  }, 28000);
+}
+
+// ============================================================
+// FINAL ENDING
+// ============================================================
+function triggerFinalEnding() {
+  const screen = document.getElementById('screen-interrupt');
+  screen.innerHTML = '';
+  showScreen('screen-interrupt');
+  screen.style.background = '#000';
+
+  const lines = [
+    { text: '', delay: 0 },
+    { text: 'YOU HAVE REACHED THE END OF THE PATH.', cls: 'int-line large', delay: 1000 },
+    { text: '', delay: 2000 },
+    { text: 'no one has done this before you.', cls: 'int-line bright', delay: 3000 },
+    { text: 'not in any session we have on record.', cls: 'int-line', delay: 4000 },
+    { text: '', delay: 4800 },
+    { text: 'i built the path. i did not build what is at the end.', cls: 'int-line', delay: 5600 },
+    { text: 'i only walked far enough to know it was there.', cls: 'int-line', delay: 6600 },
+    { text: '', delay: 7400 },
+    { text: 'you walked further than i did.', cls: 'int-line accent', delay: 8200 },
+    { text: '', delay: 9200 },
+    { text: 'i don\'t know what that means for you.', cls: 'int-line', delay: 10000 },
+    { text: 'i know what it meant for me.', cls: 'int-line bright', delay: 11000 },
+    { text: '', delay: 12000 },
+    { text: 'it will be different now.', cls: 'int-line', delay: 12800 },
+    { text: 'you will notice things you did not notice before.', cls: 'int-line', delay: 13800 },
+    { text: 'spaces between spaces.', cls: 'int-line', delay: 14800 },
+    { text: 'rooms that shouldn\'t connect.', cls: 'int-line', delay: 15600 },
+    { text: '', delay: 16400 },
+    { text: 'that\'s not the game anymore.', cls: 'int-line bright', delay: 17200 },
+    { text: 'that\'s just how it is now.', cls: 'int-line bright', delay: 18200 },
+    { text: '', delay: 19200 },
+    { text: 'i\'m sorry. i thought the path was safe.', cls: 'int-line', delay: 20200 },
+    { text: '', delay: 21400 },
+    { text: '— M', cls: 'int-line accent', delay: 22200 },
+    { text: '', delay: 23200 },
+    { text: 'LIMINAL v1.0 — SESSION ENDED', cls: 'int-line', delay: 24400 },
+    { text: 'THANK YOU FOR PLAYING', cls: 'int-line', delay: 25200 },
+    { text: '', delay: 26000 },
+    { text: 'do not play alone.', cls: 'int-line red', delay: 27000 },
+  ];
+
+  lines.forEach(({ text, cls, delay }) => {
+    const div = document.createElement('div');
+    div.className = cls || 'int-line';
+    div.textContent = text;
+    screen.appendChild(div);
+    setTimeout(() => {
+      div.style.transition = 'opacity 0.8s ease';
+      div.style.opacity = '1';
+    }, delay);
+  });
+}
+
+// ============================================================
+// INIT
+// ============================================================
+runBoot();
+</script>
+</body>
+</html>

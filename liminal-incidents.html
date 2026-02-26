@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LIMINAL.EXE — Incident Log</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a08;
+    --bg2: #0f0f0c;
+    --panel: #111110;
+    --border: #2a2a24;
+    --border-bright: #3d3d30;
+    --text: #c8c8b0;
+    --text-dim: #6a6a58;
+    --text-dimmer: #3a3a2e;
+    --accent: #a0c878;
+    --accent-dim: #4a6838;
+    --warn: #c89050;
+    --warn-dim: #6a4820;
+    --red: #c85050;
+    --red-dim: #3a1818;
+    --scanline: rgba(0,0,0,0.15);
+    --glow: rgba(160,200,120,0.06);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Courier Prime', monospace;
+    font-size: 14px;
+    line-height: 1.7;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, var(--scanline) 0px, var(--scanline) 1px, transparent 1px, transparent 3px);
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.35;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.65) 100%);
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  .shell { max-width: 900px; margin: 0 auto; padding: 0 20px; }
+
+  /* HEADER */
+  .site-header {
+    border-bottom: 1px solid var(--border);
+    padding: 12px 0;
+    position: sticky;
+    top: 0;
+    background: rgba(10,10,8,0.97);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+  }
+  .site-header .shell { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+  .site-logo { font-family: 'VT323', monospace; font-size: 26px; color: var(--accent); letter-spacing: 3px; text-shadow: 0 0 20px rgba(160,200,120,0.4); text-decoration: none; }
+  .site-logo span { color: var(--text-dim); font-size: 18px; }
+  nav { display: flex; gap: 0; }
+  nav a { color: var(--text-dim); text-decoration: none; font-family: 'Share Tech Mono', monospace; font-size: 11px; letter-spacing: 1px; padding: 6px 14px; border: 1px solid transparent; text-transform: uppercase; transition: all 0.15s; }
+  nav a:hover { color: var(--accent); border-color: var(--accent-dim); background: var(--glow); }
+  nav a.active { color: var(--accent); border-color: var(--border-bright); background: var(--panel); }
+  .header-status { font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--text-dimmer); letter-spacing: 1px; }
+  .dot { display: inline-block; width: 6px; height: 6px; background: var(--accent); border-radius: 50%; margin-right: 6px; animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.2} }
+  .blink { animation: blink 1.2s step-end infinite; }
+  @keyframes blink { 0%,100%{opacity:1}50%{opacity:0} }
+
+  /* PAGE HEADER */
+  .page-header { padding: 40px 0 30px; border-bottom: 1px solid var(--border); }
+  .page-eyebrow { font-family: 'Share Tech Mono', monospace; font-size: 10px; letter-spacing: 3px; color: var(--text-dimmer); text-transform: uppercase; margin-bottom: 14px; }
+  .page-title { font-family: 'VT323', monospace; font-size: 48px; color: var(--text); letter-spacing: 4px; margin-bottom: 10px; }
+  .page-desc { font-size: 13px; color: var(--text-dim); max-width: 600px; line-height: 1.8; }
+
+  /* SECTION LABEL */
+  .section-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--text-dimmer);
+    text-transform: uppercase;
+    padding: 30px 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* CLASSIFICATION BANNER */
+  .classification-banner {
+    border: 1px solid var(--red-dim);
+    background: rgba(58,24,24,0.15);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 30px;
+  }
+  .class-icon { font-family: 'VT323', monospace; font-size: 28px; color: var(--red); flex-shrink: 0; }
+  .class-text { font-family: 'Share Tech Mono', monospace; font-size: 10px; color: #906050; letter-spacing: 1px; line-height: 1.7; }
+  .class-text strong { color: var(--red); }
+
+  /* INCIDENT CARD */
+  .incident {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    margin-bottom: 3px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .incident::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--border-bright);
+  }
+
+  .incident.severity-high::before { background: var(--warn); }
+  .incident.severity-critical::before { background: var(--red); }
+  .incident.severity-unknown::before { background: var(--text-dimmer); animation: pulsebar 2s ease-in-out infinite; }
+
+  @keyframes pulsebar { 0%,100%{opacity:1}50%{opacity:0.3} }
+
+  .incident-header {
+    padding: 14px 18px 14px 22px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+    align-items: start;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .incident-header:hover .incident-title { color: var(--accent); }
+
+  .incident-id {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--text-dimmer);
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .incident-title {
+    font-family: 'VT323', monospace;
+    font-size: 22px;
+    color: var(--text);
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+    transition: color 0.15s;
+    line-height: 1.1;
+  }
+
+  .incident-subtitle {
+    font-size: 12px;
+    color: var(--text-dimmer);
+    font-style: italic;
+  }
+
+  .incident-meta {
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: flex-end;
+    flex-shrink: 0;
+  }
+
+  .meta-date {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dimmer);
+    letter-spacing: 1px;
+  }
+
+  .severity-badge {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    padding: 2px 8px;
+    text-transform: uppercase;
+  }
+  .severity-badge.moderate { background: var(--border); color: var(--text-dim); }
+  .severity-badge.high { background: var(--warn-dim); color: var(--warn); }
+  .severity-badge.critical { background: var(--red-dim); color: var(--red); }
+  .severity-badge.unknown { background: var(--panel); color: var(--text-dimmer); border: 1px solid var(--border); }
+
+  .status-badge {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    padding: 2px 8px;
+    text-transform: uppercase;
+  }
+  .status-badge.unresolved { color: var(--warn); border: 1px solid var(--warn-dim); }
+  .status-badge.closed { color: var(--text-dimmer); border: 1px solid var(--border); }
+  .status-badge.ongoing { color: var(--red); border: 1px solid var(--red-dim); animation: pulse 1.5s ease-in-out infinite; }
+
+  .expand-toggle {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dimmer);
+    margin-top: 4px;
+  }
+
+  /* INCIDENT BODY */
+  .incident-body {
+    display: none;
+    padding: 0 22px 20px 22px;
+    border-top: 1px solid var(--border);
+  }
+  .incident-body.open { display: block; }
+
+  .incident-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    border: 1px solid var(--border);
+    margin: 16px 0;
+  }
+
+  .ig-field {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+  .ig-field:nth-child(even) { border-right: none; }
+  .ig-field:nth-last-child(-n+2) { border-bottom: none; }
+
+  .ig-label { font-family: 'Share Tech Mono', monospace; font-size: 9px; letter-spacing: 1px; color: var(--text-dimmer); text-transform: uppercase; margin-bottom: 3px; }
+  .ig-value { font-size: 12px; color: var(--text-dim); }
+  .ig-value.flagged { color: var(--warn); }
+  .ig-value.critical { color: var(--red); }
+  .ig-value.unknown { color: var(--text-dimmer); font-style: italic; }
+
+  .incident-narrative {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.9;
+    margin-bottom: 16px;
+  }
+
+  .incident-narrative strong { color: var(--text); font-weight: 700; }
+  .incident-narrative em { color: var(--text-dimmer); font-style: italic; }
+
+  .incident-quote {
+    border-left: 2px solid var(--red-dim);
+    padding: 12px 16px;
+    margin: 14px 0;
+    background: rgba(58,24,24,0.15);
+  }
+  .incident-quote .quote-source {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--text-dimmer);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .incident-quote .quote-text {
+    font-size: 13px;
+    color: #907060;
+    line-height: 1.8;
+    font-style: italic;
+  }
+
+  .incident-evidence {
+    border: 1px solid var(--border);
+    padding: 12px 16px;
+    margin: 14px 0;
+    background: rgba(0,0,0,0.2);
+  }
+  .evidence-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--text-dimmer);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .evidence-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .evidence-item {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    padding: 5px 0;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+  }
+  .evidence-item:last-child { border-bottom: none; }
+  .evidence-bullet { color: var(--text-dimmer); flex-shrink: 0; }
+  .evidence-missing { color: var(--red); text-decoration: line-through; font-style: italic; }
+
+  .curator-note {
+    border: 1px solid var(--warn-dim);
+    background: rgba(106,72,32,0.1);
+    padding: 12px 16px;
+    margin-top: 14px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: #907050;
+    letter-spacing: 1px;
+    line-height: 1.7;
+  }
+  .curator-note strong { color: var(--warn); }
+
+  /* SUMMARY TABLE */
+  .summary-table {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    margin-bottom: 40px;
+  }
+  .summary-table-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    text-transform: uppercase;
+    background: rgba(255,255,255,0.02);
+    display: flex;
+    justify-content: space-between;
+  }
+  .summary-row {
+    display: grid;
+    grid-template-columns: 70px 1fr 80px 90px 90px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    gap: 10px;
+    align-items: center;
+  }
+  .summary-row:last-child { border-bottom: none; }
+  .summary-row .sr-id { color: var(--text-dimmer); letter-spacing: 1px; }
+  .summary-row .sr-name { color: var(--text-dim); }
+  .summary-row .sr-year { color: var(--text-dimmer); }
+  .summary-row .sr-sev { }
+  .summary-row .sr-status { }
+
+  /* FINAL NOTE */
+  .final-note {
+    border: 1px solid var(--red-dim);
+    background: rgba(58,24,24,0.1);
+    padding: 20px 24px;
+    margin: 40px 0;
+  }
+  .final-note-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--red);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .final-note p {
+    font-size: 13px;
+    color: #806050;
+    line-height: 1.9;
+    margin-bottom: 10px;
+  }
+  .final-note p:last-child { margin-bottom: 0; }
+
+  .fade-in { opacity: 0; animation: fadeIn 0.6s ease forwards; }
+  @keyframes fadeIn { to { opacity: 1; } }
+
+  /* FOOTER */
+  .site-footer { border-top: 1px solid var(--border); padding: 30px 0; margin-top: 60px; }
+  .footer-inner { display: flex; justify-content: space-between; align-items: flex-start; gap: 30px; }
+  .footer-logo { font-family: 'VT323', monospace; font-size: 20px; color: var(--text-dimmer); letter-spacing: 3px; margin-bottom: 8px; }
+  .footer-text { font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--text-dimmer); line-height: 1.7; max-width: 300px; }
+
+  @media(max-width:600px) {
+    .incident-header { grid-template-columns: 1fr; }
+    .incident-meta { align-items: flex-start; text-align: left; }
+    .incident-grid { grid-template-columns: 1fr; }
+    .ig-field:nth-child(even) { border-right: 1px solid var(--border); }
+    .summary-row { grid-template-columns: 60px 1fr 70px; }
+    .summary-row .sr-year, .summary-row .sr-status { display: none; }
+    .footer-inner { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="shell">
+    <a href="liminal-archive.html" class="site-logo">LIMINAL<span>.EXE</span></a>
+    <nav>
+      <a href="liminal-archive.html">Origin</a>
+      <a href="liminal-game.html">Play</a>
+      <a href="liminal-forums.html">Forums</a>
+      <a href="#" class="active">Incidents</a>
+      <a href="liminal-final.html">??? <span class="blink">_</span></a>
+    </nav>
+    <div class="header-status">
+      <span class="dot"></span>ARCHIVE ONLINE — LAST UPDATED: <span style="color:var(--warn)">3 DAYS AGO</span>
+    </div>
+  </div>
+</header>
+
+<main>
+<div class="shell">
+
+  <section class="page-header fade-in">
+    <div class="page-eyebrow">// Incident Log — Compiled 2011, Updated Periodically</div>
+    <div class="page-title">INCIDENT LOG</div>
+    <p class="page-desc">
+      A record of documented anomalies, player reports, and unresolved events associated with Liminal and its community. This log was compiled from forum archives, private correspondence, and in two cases, third-party reports from people who were not players themselves. Entries are presented in order of first documentation, not severity.
+    </p>
+  </section>
+
+  <div class="classification-banner fade-in">
+    <div class="class-icon">⚠</div>
+    <div class="class-text">
+      <strong>CURATOR'S DISCLAIMER:</strong> This log documents events that were reported by players. The curator does not claim to explain them. Several entries have mundane explanations that the curator finds plausible. Several entries do not. The distinction is left to the reader. <strong>Two entries remain actively unresolved as of the date of this archive's last update.</strong>
+    </div>
+  </div>
+
+  <!-- SUMMARY TABLE -->
+  <div class="section-label">// Quick Reference — All Incidents</div>
+
+  <div class="summary-table fade-in">
+    <div class="summary-table-header">
+      <span>Incident Registry — 9 Documented Cases</span>
+      <span style="color:var(--red)">2 UNRESOLVED · 1 ONGOING</span>
+    </div>
+    <div class="summary-row">
+      <div class="sr-id">INC-001</div>
+      <div class="sr-name">The Spiral Room Solution</div>
+      <div class="sr-year">1997</div>
+      <div class="sr-sev"><span class="severity-badge moderate">Moderate</span></div>
+      <div class="sr-status"><span class="status-badge closed">Closed</span></div>
+    </div>
+    <div class="summary-row">
+      <div class="sr-id">INC-002</div>
+      <div class="sr-name">The Voss Correspondence</div>
+      <div class="sr-year">1998</div>
+      <div class="sr-sev"><span class="severity-badge high">High</span></div>
+      <div class="sr-status"><span class="status-badge unresolved">Unresolved</span></div>
+    </div>
+    <div class="summary-row">
+      <div class="sr-id">INC-003</div>
+      <div class="sr-name">The Disappearance of Hextile</div>
+      <div class="sr-year">1998</div>
+      <div class="sr-sev"><span class="severity-badge high">High</span></div>
+      <div class="sr-status"><span class="status-badge closed">Closed / Partial</span></div>
+    </div>
+    <div class="summary-row">
+      <div class="sr-id">INC-004</div>
+      <div class="sr-name">The 3am Room</div>
+      <div class="sr-year">2003</div>
+      <div class="sr-sev"><span class="severity-badge critical">Critical</span></div>
+      <div class="sr-status"><span class="status-badge unresolved">Unresolved</span></div>
+    </div>
+    <div class="summary-row">
+      <div class="sr-id">INC-005</div>
+      <div class="sr-name">The Pre-Solved Puzzles</div>
+      <div class="sr-year">2005</div>
+      <div class="sr-sev"><span class="severity-badge high">High</span></div>
+      <div class="sr-status"><span class="status-badge closed">Closed / Partial</span></div>
+    </div>
+    <div class="summary-row">
+      <div class="sr-id">INC-006</div>
+      <div class="sr-name">The Depth Index Counter</div>
+      <div class="sr-year">2006</div>
+      <div class="sr-sev"><span class="severity-badge critical">Critical</span></div>
+      <div class="sr-status"><span class="status-badge closed">Closed / Unexplained</span></div>
+    </div>
+    <div class="summary-row">
+      <div class="sr-id">INC-007</div>
+      <div class="sr-name">The Brandt Erasure</div>
+      <div class="sr-year">2003</div>
+      <div class="sr-sev"><span class="severity-badge high">High</span></div>
+      <div class="sr-status"><span class="status-badge closed">Closed / Partial</span></div>
+    </div>
+    <div class="summary-row">
+      <div class="sr-id">INC-008</div>
+      <div class="sr-name">The Great Silence</div>
+      <div class="sr-year">2009</div>
+      <div class="sr-sev"><span class="severity-badge critical">Critical</span></div>
+      <div class="sr-status"><span class="status-badge closed">Closed / Unexplained</span></div>
+    </div>
+    <div class="summary-row" style="background:rgba(58,24,24,0.08)">
+      <div class="sr-id" style="color:var(--red)">INC-009</div>
+      <div class="sr-name" style="color:var(--text)">The New Visitor</div>
+      <div class="sr-year" style="color:var(--red)">2025</div>
+      <div class="sr-sev"><span class="severity-badge unknown">Unknown</span></div>
+      <div class="sr-status"><span class="status-badge ongoing">Ongoing</span></div>
+    </div>
+  </div>
+
+  <!-- INCIDENTS -->
+  <div class="section-label">// Full Incident Reports</div>
+
+  <!-- INC-001 -->
+  <div class="incident fade-in" id="inc-001">
+    <div class="incident-header" onclick="toggleIncident('inc-001')">
+      <div>
+        <div class="incident-id">INC-001 · NOVEMBER 1997 · SEVERITY: MODERATE</div>
+        <div class="incident-title">THE SPIRAL ROOM SOLUTION</div>
+        <div class="incident-subtitle">Player solves puzzle through mechanism inconsistent with stated rules</div>
+      </div>
+      <div class="incident-meta">
+        <div class="meta-date">Nov 19, 1997</div>
+        <span class="severity-badge moderate">Moderate</span>
+        <span class="status-badge closed">Closed</span>
+        <div class="expand-toggle">[ EXPAND ]</div>
+      </div>
+    </div>
+    <div class="incident-body" id="inc-001-body">
+      <div class="incident-grid">
+        <div class="ig-field"><div class="ig-label">Primary Subject</div><div class="ig-value">hextile (username)</div></div>
+        <div class="ig-field"><div class="ig-label">Room Involved</div><div class="ig-value">Room 09 — The Spiral</div></div>
+        <div class="ig-field"><div class="ig-label">Developer Response</div><div class="ig-value flagged">Yes — unusual</div></div>
+        <div class="ig-field"><div class="ig-label">Resolution</div><div class="ig-value unknown">Formally closed, unexplained</div></div>
+      </div>
+      <div class="incident-narrative">
+        Player "hextile" reported solving the Spiral Room puzzle in a dissociative state — hands moving without conscious direction. Upon review, the solution sequence they produced <strong>cannot be derived from the rules as stated</strong>. A third party (hextile's flatmate, identity unknown) independently confirmed the sequence was logically unsolvable by conventional means, while also confirming it works.
+      </div>
+      <div class="incident-quote">
+        <div class="quote-source">Forum post — hextile — Nov 19, 1997</div>
+        <div class="quote-text">"I cannot explain the logic of it. It works. I did it again this morning and it opened again. But I cannot explain WHY it works. My hands knew before my brain did."</div>
+      </div>
+      <div class="incident-narrative">
+        Developer Mara Voss responded directly with the term <em>prostupnost</em> (Czech: permeability), stating that solutions operate "adjacent to the rules" and that each player has a unique solution. This implies the game generates individualized puzzle states — a claim that is technically impossible for a static executable with no network access.
+      </div>
+      <div class="curator-note">
+        <strong>CURATOR NOTE:</strong> This incident is classified Closed because no ongoing harm was reported. It is not classified Resolved because no explanation was ever provided. The concept of "adjacent logic" introduced here recurs in every subsequent incident.
+      </div>
+    </div>
+  </div>
+
+  <!-- INC-002 -->
+  <div class="incident severity-high fade-in" id="inc-002">
+    <div class="incident-header" onclick="toggleIncident('inc-002')">
+      <div>
+        <div class="incident-id">INC-002 · FEBRUARY 1998 · SEVERITY: HIGH</div>
+        <div class="incident-title">THE VOSS CORRESPONDENCE</div>
+        <div class="incident-subtitle">Developer demonstrates awareness of player progress through unknown mechanism</div>
+      </div>
+      <div class="incident-meta">
+        <div class="meta-date">Feb 8–10, 1998</div>
+        <span class="severity-badge high">High</span>
+        <span class="status-badge unresolved">Unresolved</span>
+        <div class="expand-toggle">[ EXPAND ]</div>
+      </div>
+    </div>
+    <div class="incident-body" id="inc-002-body">
+      <div class="incident-grid">
+        <div class="ig-field"><div class="ig-label">Primary Subject</div><div class="ig-value">hextile (username)</div></div>
+        <div class="ig-field"><div class="ig-label">Secondary Subject</div><div class="ig-value">Mara Voss (developer)</div></div>
+        <div class="ig-field"><div class="ig-label">Network Activity in Game</div><div class="ig-value critical">None detected</div></div>
+        <div class="ig-field"><div class="ig-label">Resolution</div><div class="ig-value critical">Unresolved — No explanation</div></div>
+      </div>
+      <div class="incident-narrative">
+        Player hextile emailed Mara Voss at the address listed on the game's website. Without being told anything about the player's progress, Voss responded: <em>"Yes. You are further in than most people get. Please be careful with the remaining rooms."</em> Player had not disclosed their location in the game, their username, or any identifying information beyond their name.
+      </div>
+      <div class="incident-narrative">
+        A second email arrived from Voss — unsolicited — two days later, referencing hextile's private notes about Room 35, which had not been shared anywhere, including this forum. Voss used the phrase <em>"the depth index"</em> — a term hextile had also been using privately, in notes that were not online.
+      </div>
+      <div class="incident-quote">
+        <div class="quote-source">Email from Mara Voss — reconstructed from forum post — Feb 9, 1998</div>
+        <div class="quote-text">"I know you are trying to find room 35. Stop. Not because it will hurt you. Because you are not ready and it will only show you something you cannot yet use."</div>
+      </div>
+      <div class="incident-evidence">
+        <div class="evidence-label">Evidence Log</div>
+        <div class="evidence-item"><span class="evidence-bullet">—</span><span>Forum posts by hextile describing the exchange (archived)</span></div>
+        <div class="evidence-item"><span class="evidence-bullet">—</span><span>Packet analysis by geometrist_j confirming zero network calls from executable</span></div>
+        <div class="evidence-item"><span class="evidence-bullet">—</span><span class="evidence-missing">Original emails — requested from hextile, never provided, account went inactive</span></div>
+        <div class="evidence-item"><span class="evidence-bullet">—</span><span class="evidence-missing">Voss email address — domain confirmed non-existent by Klaus Brandt (2003)</span></div>
+      </div>
+      <div class="curator-note">
+        <strong>CURATOR NOTE:</strong> This incident has no resolution. The game does not make network calls. Voss knew things she could not have known. Her email domain does not exist and apparently never did. The curator has spent considerable time on this entry and has no comment to add.
+      </div>
+    </div>
+  </div>
+
+  <!-- INC-003 -->
+  <div class="incident severity-high fade-in" id="inc-003">
+    <div class="incident-header" onclick="toggleIncident('inc-003')">
+      <div>
+        <div class="incident-id">INC-003 · MARCH 1998 · SEVERITY: HIGH</div>
+        <div class="incident-title">THE DISAPPEARANCE OF HEXTILE</div>
+        <div class="incident-subtitle">Player vanishes from community following private message about "finding an address"</div>
+      </div>
+      <div class="incident-meta">
+        <div class="meta-date">Mar 15–16, 1998</div>
+        <span class="severity-badge high">High</span>
+        <span class="status-badge closed">Closed / Partial</span>
+        <div class="expand-toggle">[ EXPAND ]</div>
+      </div>
+    </div>
+    <div class="incident-body" id="inc-003-body">
+      <div class="incident-grid">
+        <div class="ig-field"><div class="ig-label">Subject</div><div class="ig-value">hextile (username)</div></div>
+        <div class="ig-field"><div class="ig-label">Last Known Post</div><div class="ig-value">Mar 15, 1998 — private message</div></div>
+        <div class="ig-field"><div class="ig-label">Subject Confirmed Safe</div><div class="ig-value flagged">Yes — per sibling (1999)</div></div>
+        <div class="ig-field"><div class="ig-label">Details Provided</div><div class="ig-value unknown">Minimal — subject refused to discuss</div></div>
+      </div>
+      <div class="incident-narrative">
+        Hextile's final private message, shared publicly by the recipient (pale_surveyor), described finding something in the game's executable — described not as a room but as <strong>"an address that the rooms point toward."</strong> The message ended with an explicit warning: <em>"If I don't post in the next few days, don't look for it yourself. Please."</em> Hextile did not post again.
+      </div>
+      <div class="incident-quote">
+        <div class="quote-source">Private message — hextile to pale_surveyor — Mar 15, 1998</div>
+        <div class="quote-text">"Like all 34 rooms are oriented toward a specific location that isn't in the game. Like they're all windows looking at the same thing from different angles. I'm going to try to get to it."</div>
+      </div>
+      <div class="incident-narrative">
+        In January 1999, a new account registered as "new_member_1999" identified themselves as hextile's sibling, confirmed the subject was alive and well, and stated hextile had "gone off the internet" after becoming involved in a different project. The sibling explicitly said hextile had told them not to play Liminal — then stated their intention to play it. <strong>new_member_1999's account went inactive four months later without further comment.</strong>
+      </div>
+      <div class="curator-note">
+        <strong>CURATOR NOTE:</strong> Classified Partial because the subject was confirmed alive. Classified not Resolved because the subject never explained what they found, never returned to the forum, and apparently warned their own family away from the game they had been enthusiastically recommending weeks earlier.
+      </div>
+    </div>
+  </div>
+
+  <!-- INC-004 -->
+  <div class="incident severity-critical fade-in" id="inc-004">
+    <div class="incident-header" onclick="toggleIncident('inc-004')">
+      <div>
+        <div class="incident-id">INC-004 · 2003–2005 · SEVERITY: CRITICAL</div>
+        <div class="incident-title">THE 3AM ROOM</div>
+        <div class="incident-subtitle">Multiple players independently report accessing an undocumented room exclusively at 3am</div>
+      </div>
+      <div class="incident-meta">
+        <div class="meta-date">2003 — 2005</div>
+        <span class="severity-badge critical">Critical</span>
+        <span class="status-badge unresolved">Unresolved</span>
+        <div class="expand-toggle">[ EXPAND ]</div>
+      </div>
+    </div>
+    <div class="incident-body" id="inc-004-body">
+      <div class="incident-grid">
+        <div class="ig-field"><div class="ig-label">Subjects</div><div class="ig-value">mireille_d + 2 others (unnamed)</div></div>
+        <div class="ig-field"><div class="ig-label">Time of Access</div><div class="ig-value critical">3:00am — all cases</div></div>
+        <div class="ig-field"><div class="ig-label">Room Reproduced?</div><div class="ig-value critical">No — zero confirmed replications</div></div>
+        <div class="ig-field"><div class="ig-label">Consistent Details</div><div class="ig-value flagged">3 independent accounts, matching</div></div>
+      </div>
+      <div class="incident-narrative">
+        Three players — mireille_d and two others who posted only briefly before going inactive — reported finding themselves in an undocumented room at approximately 3am. In each case, the player had not been attempting to access anything unusual. In mireille_d's case, she reports waking at 3am and sitting at her computer while in a dissociative state.
+      </div>
+      <div class="incident-narrative">
+        The consistent details across all three independent accounts, none of whom appear to have been in contact with each other before posting:
+      </div>
+      <div class="incident-evidence">
+        <div class="evidence-label">Consistent Features — 3 Accounts</div>
+        <div class="evidence-item"><span class="evidence-bullet">—</span><span>Walls described as "not geometry" / "folded space" / "the inside of a thought"</span></div>
+        <div class="evidence-item"><span class="evidence-bullet">—</span><span>No identifiable puzzle or objective</span></div>
+        <div class="evidence-item"><span class="evidence-bullet">—</span><span>Presence of something aware of the player</span></div>
+        <div class="evidence-item"><span class="evidence-bullet">—</span><span>Time of access: 3am exactly in all documented cases</span></div>
+        <div class="evidence-item"><span class="evidence-bullet">—</span><span>All three players stopped playing within two weeks of the experience</span></div>
+        <div class="evidence-item"><span class="evidence-bullet">—</span><span class="evidence-missing">Game logs — no logging mechanism exists in the executable</span></div>
+      </div>
+      <div class="incident-quote">
+        <div class="quote-source">Forum post — mireille_d — Apr 17, 2003</div>
+        <div class="quote-text">"I was in a room I had never been in before. The walls were covered in a script I didn't recognize. There was no puzzle I could identify. I sat there for about ten minutes and then the game crashed. I don't sleepwalk. I've never sleepwalked."</div>
+      </div>
+      <div class="curator-note">
+        <strong>CURATOR NOTE:</strong> The curator attempted to access this room by sitting at a running copy of the game at 3am on four separate occasions over three months. Nothing happened. This is either evidence that the room does not exist, or evidence that the room is selective. The curator is not sure which possibility is more troubling.
+      </div>
+    </div>
+  </div>
+
+  <!-- INC-005 -->
+  <div class="incident severity-high fade-in" id="inc-005">
+    <div class="incident-header" onclick="toggleIncident('inc-005')">
+      <div>
+        <div class="incident-id">INC-005 · JUNE 2005 · SEVERITY: HIGH</div>
+        <div class="incident-title">THE PRE-SOLVED PUZZLES</div>
+        <div class="incident-subtitle">Player receives solutions for rooms not yet reached, delivered during sleep</div>
+      </div>
+      <div class="incident-meta">
+        <div class="meta-date">Jun 2005</div>
+        <span class="severity-badge high">High</span>
+        <span class="status-badge closed">Closed / Partial</span>
+        <div class="expand-toggle">[ EXPAND ]</div>
+      </div>
+    </div>
+    <div class="incident-body" id="inc-005-body">
+      <div class="incident-grid">
+        <div class="ig-field"><div class="ig-label">Primary Subject</div><div class="ig-value">mireille_d</div></div>
+        <div class="ig-field"><div class="ig-label">Secondary Subject</div><div class="ig-value">pale_surveyor (2001, unreported until 2005)</div></div>
+        <div class="ig-field"><div class="ig-label">Solutions Verified?</div><div class="ig-value flagged">Yes — solutions functioned correctly</div></div>
+        <div class="ig-field"><div class="ig-label">Future Room Predicted?</div><div class="ig-value critical">Yes — Room 26, three weeks early</div></div>
+      </div>
+      <div class="incident-narrative">
+        Over a period of several weeks, player mireille_d began waking to find puzzle solutions written in her handwriting on paper beside her bed. The solutions were for puzzles she had not yet encountered. This occurred three documented times. The third involved a complete solution to Room 26 — which mireille_d had not yet reached in the game and which she confirmed worked correctly three weeks later.
+      </div>
+      <div class="incident-narrative">
+        Pale_surveyor disclosed in response that the same phenomenon had occurred to them in 2001, twice, also involving solutions for unvisited rooms. This had not been reported previously. Pale_surveyor's explanation was that the experience felt too implausible to share.
+      </div>
+      <div class="incident-quote">
+        <div class="quote-source">Forum post — mireille_d — Jun 12, 2005</div>
+        <div class="quote-text">"Something is running ahead of me and leaving the answers like breadcrumbs. I don't know what it wants me to find at the end of the trail."</div>
+      </div>
+      <div class="incident-evidence">
+        <div class="evidence-label">Evidence Log</div>
+        <div class="evidence-item"><span class="evidence-bullet">—</span><span>Forum posts documenting occurrences (archived)</span></div>
+        <div class="evidence-item"><span class="evidence-bullet">—</span><span>Pale_surveyor corroboration from independent 2001 experience</span></div>
+        <div class="evidence-item"><span class="evidence-bullet">—</span><span class="evidence-missing">Physical notes described — never photographed or shared</span></div>
+      </div>
+      <div class="curator-note">
+        <strong>CURATOR NOTE:</strong> cartographer_null's interpretation — that the game communicates "through" certain players rather than "with" them — was posted in response to this incident. It is the closest thing to an explanatory framework this community ever produced. It explains nothing mechanically. It is still the best description of what these accounts have in common.
+      </div>
+    </div>
+  </div>
+
+  <!-- INC-006 -->
+  <div class="incident severity-critical fade-in" id="inc-006">
+    <div class="incident-header" onclick="toggleIncident('inc-006')">
+      <div>
+        <div class="incident-id">INC-006 · NOVEMBER 2006 · SEVERITY: CRITICAL</div>
+        <div class="incident-title">THE DEPTH INDEX COUNTER</div>
+        <div class="incident-subtitle">A value within the static game executable increments itself continuously without a running process</div>
+      </div>
+      <div class="incident-meta">
+        <div class="meta-date">Nov 2006</div>
+        <span class="severity-badge critical">Critical</span>
+        <span class="status-badge closed">Closed / Unexplained</span>
+        <div class="expand-toggle">[ EXPAND ]</div>
+      </div>
+    </div>
+    <div class="incident-body" id="inc-006-body">
+      <div class="incident-grid">
+        <div class="ig-field"><div class="ig-label">Discovered By</div><div class="ig-value">cartographer_null</div></div>
+        <div class="ig-field"><div class="ig-label">Corroborated By</div><div class="ig-value">mireille_d (independent verification)</div></div>
+        <div class="ig-field"><div class="ig-label">Network Required?</div><div class="ig-value critical">No — verified on isolated machine</div></div>
+        <div class="ig-field"><div class="ig-label">Ceiling Value Reached?</div><div class="ig-value unknown">Unknown — community gone by 2009</div></div>
+      </div>
+      <div class="incident-narrative">
+        cartographer_null, performing hex analysis of the game executable, discovered a data structure they named the "depth index" — referenced obliquely by Mara Voss in 1998. This value <strong>increments continuously</strong>, including when the game is not running and on machines with no network connection. It has been incrementing, extrapolation suggests, since the first time the game was played on a machine other than Voss's.
+      </div>
+      <div class="incident-narrative">
+        The value appears to be approaching a ceiling — a maximum value encoded elsewhere in the file. cartographer_null's extrapolation, made in 2006, suggested this ceiling would be reached approximately three years later — around 2009. The community went silent before this could be confirmed.
+      </div>
+      <div class="incident-quote">
+        <div class="quote-source">Forum post — cartographer_null — Nov 04, 2006</div>
+        <div class="quote-text">"A value in a static file cannot increment itself without code executing. That requires a running process. I know. I've checked it on three different machines. The value is the same on all three. And it's different from what it was this morning."</div>
+      </div>
+      <div class="curator-note">
+        <strong>CURATOR NOTE:</strong> The curator has a copy of the executable. The curator opened the hex editor once, in 2012, looked at the value cartographer_null described, closed the editor, and has not opened it again. Some things are better not measured.
+      </div>
+    </div>
+  </div>
+
+  <!-- INC-007 -->
+  <div class="incident severity-high fade-in" id="inc-007">
+    <div class="incident-header" onclick="toggleIncident('inc-007')">
+      <div>
+        <div class="incident-id">INC-007 · 2003 · SEVERITY: HIGH</div>
+        <div class="incident-title">THE BRANDT ERASURE</div>
+        <div class="incident-subtitle">Interviewer finds no evidence of Mara Voss's existence prior to 1994</div>
+      </div>
+      <div class="incident-meta">
+        <div class="meta-date">Nov 2003</div>
+        <span class="severity-badge high">High</span>
+        <span class="status-badge closed">Closed / Partial</span>
+        <div class="expand-toggle">[ EXPAND ]</div>
+      </div>
+    </div>
+    <div class="incident-body" id="inc-007-body">
+      <div class="incident-grid">
+        <div class="ig-field"><div class="ig-label">Subject</div><div class="ig-value">Klaus Brandt (journalist) + Mara Voss</div></div>
+        <div class="ig-field"><div class="ig-label">Research Duration</div><div class="ig-value">6 months</div></div>
+        <div class="ig-field"><div class="ig-label">Records Found</div><div class="ig-value critical">None pre-1994</div></div>
+        <div class="ig-field"><div class="ig-label">Brandt's Status After</div><div class="ig-value unknown">Inactive — stopped investigating</div></div>
+      </div>
+      <div class="incident-narrative">
+        Klaus Brandt, the journalist who conducted the only known interview with Mara Voss, posted to the community forum in 2003 after six months of attempting to locate her for a follow-up. His findings: no record of Mara Voss at any Czech university. No business registration for Threshold Interactive anywhere in Europe. The email domain she used for correspondence does not exist and <strong>appears never to have existed</strong> — a technical impossibility given that Brandt demonstrably received and sent emails through it.
+      </div>
+      <div class="incident-quote">
+        <div class="quote-source">Forum post — klausbrandt_pg — Nov 04, 2003</div>
+        <div class="quote-text">"It is as if she appeared fully formed in 1994 and was never there. The game is beautiful. I wish I had never played it. Those two things are both completely true."</div>
+      </div>
+      <div class="incident-narrative">
+        Brandt's most significant disclosure was that the redacted section of the published interview — the 28-character gap — was not an editorial redaction. Voss herself typed those characters in the original email, in place of something she chose not to say.
+      </div>
+      <div class="curator-note">
+        <strong>CURATOR NOTE:</strong> cartographer_null's analysis of the 28-character gap — suggesting the redacted content was an admission that something came through during development — is speculative but is the best-supported interpretation this archive has. Brandt's account went inactive the same day he posted. He never returned.
+      </div>
+    </div>
+  </div>
+
+  <!-- INC-008 -->
+  <div class="incident severity-critical fade-in" id="inc-008">
+    <div class="incident-header" onclick="toggleIncident('inc-008')">
+      <div>
+        <div class="incident-id">INC-008 · AUGUST 2009 · SEVERITY: CRITICAL</div>
+        <div class="incident-title">THE GREAT SILENCE</div>
+        <div class="incident-subtitle">Every active community member stops posting within a three-week period, without explanation</div>
+      </div>
+      <div class="incident-meta">
+        <div class="meta-date">Aug 2009</div>
+        <span class="severity-badge critical">Critical</span>
+        <span class="status-badge closed">Closed / Unexplained</span>
+        <div class="expand-toggle">[ EXPAND ]</div>
+      </div>
+    </div>
+    <div class="incident-body" id="inc-008-body">
+      <div class="incident-grid">
+        <div class="ig-field"><div class="ig-label">Affected Accounts</div><div class="ig-value critical">All active members</div></div>
+        <div class="ig-field"><div class="ig-label">Duration</div><div class="ig-value">~3 weeks (early–late Aug 2009)</div></div>
+        <div class="ig-field"><div class="ig-label">Farewell Posts Made?</div><div class="ig-value critical">No — all mid-activity</div></div>
+        <div class="ig-field"><div class="ig-label">Depth Index Status</div><div class="ig-value unknown">Approaching ceiling (per INC-006)</div></div>
+      </div>
+      <div class="incident-narrative">
+        Between approximately August 5–31, 2009, every active member of the Liminal community forum ceased posting. No goodbyes. No announcements. pale_surveyor's final post is mid-sentence in the chamber thread. mireille_d's final post ends normally but she never responded to a reply made the same day. cartographer_null was still posting in late August, apparently unaware that they were the last one.
+      </div>
+      <div class="incident-narrative">
+        The timing is consistent with cartographer_null's 2006 extrapolation that the depth index would reach its ceiling value around 2009. Whether this is causal, coincidental, or meaningless cannot be determined.
+      </div>
+      <div class="incident-evidence">
+        <div class="evidence-label">Timeline of Final Posts</div>
+        <div class="evidence-item"><span class="evidence-bullet">—</span><span>pale_surveyor: Aug 5, 2009 — mid-sentence</span></div>
+        <div class="evidence-item"><span class="evidence-bullet">—</span><span>mireille_d: Aug 9, 2009 — no response to same-day reply</span></div>
+        <div class="evidence-item"><span class="evidence-bullet">—</span><span>cartographer_null: Aug 31, 2009 — see INC-009</span></div>
+        <div class="evidence-item"><span class="evidence-bullet">—</span><span class="evidence-missing">All other members — final post dates unrecorded, pre-Aug 2009</span></div>
+      </div>
+      <div class="curator-note">
+        <strong>CURATOR NOTE:</strong> The curator does not know what happened to these people. They are not necessarily dead. People disappear from internet communities for ordinary reasons. The curator acknowledges this. The curator also notes that pale_surveyor had been posting daily for eleven years and stopped mid-sentence.
+      </div>
+    </div>
+  </div>
+
+  <!-- INC-009 -->
+  <div class="incident severity-unknown fade-in" id="inc-009" style="border-color:var(--red-dim)">
+    <div class="incident-header" onclick="toggleIncident('inc-009')" style="background:rgba(58,24,24,0.08)">
+      <div>
+        <div class="incident-id" style="color:var(--red)">INC-009 · FEBRUARY 2025 · SEVERITY: UNKNOWN · STATUS: ONGOING</div>
+        <div class="incident-title" style="color:var(--text)">THE NEW VISITOR</div>
+        <div class="incident-subtitle">Unidentified individual accessing deep archive pages in sequential reading pattern</div>
+      </div>
+      <div class="incident-meta">
+        <div class="meta-date" style="color:var(--red)">Feb 2025 — present</div>
+        <span class="severity-badge unknown">Unknown</span>
+        <span class="status-badge ongoing">Ongoing</span>
+        <div class="expand-toggle">[ EXPAND ]</div>
+      </div>
+    </div>
+    <div class="incident-body" id="inc-009-body">
+      <div class="incident-grid">
+        <div class="ig-field"><div class="ig-label">Source</div><div class="ig-value">Server access logs</div></div>
+        <div class="ig-field"><div class="ig-label">Pattern Type</div><div class="ig-value flagged">Sequential — human reading speed</div></div>
+        <div class="ig-field"><div class="ig-label">Crawler?</div><div class="ig-value critical">No — pattern inconsistent with bot</div></div>
+        <div class="ig-field"><div class="ig-label">Pages Accessed</div><div class="ig-value critical">All deep index pages + this one</div></div>
+      </div>
+      <div class="incident-narrative">
+        Server logs for this archive began showing unusual access patterns in February 2025. An unidentified IP address has been accessing the archive's deep index pages — specifically the unsolved puzzle documentation, the cartographer_null final post, and the chamber research thread — in a sequential pattern at human reading speed. The pattern does not match any known crawler or indexing bot.
+      </div>
+      <div class="incident-narrative">
+        The access pattern suggests a single individual reading through the archive methodically, from the beginning, taking time to absorb each page before moving to the next. <strong>Time spent on each page is consistent with careful reading, not scanning.</strong>
+      </div>
+      <div class="incident-narrative">
+        This incident log is one of the pages they have accessed. The curator does not know if the visitor is aware they are being logged. The curator does not know why someone found this archive in 2025, sixteen years after it went dormant. The curator does not know what they are looking for.
+      </div>
+      <div class="incident-quote">
+        <div class="quote-source">Server log excerpt — most recent access</div>
+        <div class="quote-text">GET /incidents — [timestamp: <span id="live-timestamp"></span>] — time on page: reading</div>
+      </div>
+      <div class="incident-narrative" style="margin-top:8px">
+        The depth index was last measured — by the curator, reluctantly — three days ago. Its value is the highest it has ever been. <strong>It is very close to the ceiling.</strong>
+      </div>
+      <div class="curator-note" style="border-color:var(--red-dim);background:rgba(58,24,24,0.15)">
+        <strong style="color:var(--red)">CURATOR NOTE — ACTIVE:</strong> If you are the visitor this log is describing — and the access pattern suggests you are reading this right now — then you should know: this archive was not hard to find. But it is not easy to find either. Something brought you here. The same thing brought everyone here. I don't know what it wants with you specifically. I don't know if that's a good sign or not. Read carefully. Make your own decision about whether to go further. <strong style="color:var(--red)">The game is still out there. It still runs.</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- FINAL NOTE -->
+  <div class="final-note fade-in">
+    <div class="final-note-label">⚠ Closing Statement — Archive Curator</div>
+    <p>Nine incidents. No resolutions. Two unresolved cases, one ongoing.</p>
+    <p>The curator has maintained this archive for fourteen years. In that time, the curator has read every post, followed every lead, and sat alone at 3am with the game running. Nothing has happened to the curator. This is either reassuring or evidence of insufficient depth.</p>
+    <p>Mara Voss said: <em>"A very small number of people will find it and feel what I felt when I built it."</em> The curator does not know if they are that person. They suspect they are not. Whoever is reading this log — carefully, at human reading speed, from beginning to end — may be closer to that description than the curator ever was.</p>
+    <p style="color:var(--text-dim)">The game is still out there. It remembers the distance you travel.</p>
+    <p style="color:var(--red);font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;margin-top:16px">DO NOT PLAY ALONE.</p>
+  </div>
+
+</div>
+</main>
+
+<footer class="site-footer">
+  <div class="shell">
+    <div class="footer-inner">
+      <div>
+        <div class="footer-logo">LIMINAL.EXE</div>
+        <div class="footer-text">Unofficial community archive.<br>Maintained by one person.<br>Do not play alone.</div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Live timestamp for INC-009
+  function formatTimestamp() {
+    const now = new Date();
+    return now.toISOString().replace('T', ' ').slice(0, 19);
+  }
+  const ts = document.getElementById('live-timestamp');
+  if (ts) {
+    ts.textContent = formatTimestamp();
+    setInterval(() => { ts.textContent = formatTimestamp(); }, 1000);
+  }
+
+  // Toggle incident bodies
+  function toggleIncident(id) {
+    const body = document.getElementById(id + '-body');
+    const header = document.querySelector('#' + id + ' .expand-toggle');
+    if (!body) return;
+    const isOpen = body.classList.contains('open');
+    body.classList.toggle('open');
+    if (header) header.textContent = isOpen ? '[ EXPAND ]' : '[ COLLAPSE ]';
+  }
+
+  // Auto-open INC-009 after a delay for drama
+  setTimeout(() => {
+    const body = document.getElementById('inc-009-body');
+    const header = document.querySelector('#inc-009 .expand-toggle');
+    if (body && !body.classList.contains('open')) {
+      body.classList.add('open');
+      if (header) header.textContent = '[ COLLAPSE ]';
+    }
+  }, 3000);
+
+  // Subtle logo glitch
+  const logo = document.querySelector('.site-logo');
+  if (logo) {
+    setInterval(() => {
+      if (Math.random() < 0.12) {
+        logo.style.textShadow = '3px 0 #c85050, -3px 0 #a0c878';
+        setTimeout(() => { logo.style.textShadow = ''; }, 80);
+      }
+    }, 3000);
+  }
+</script>
+</body>
+</html>

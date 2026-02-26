@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LIMINAL.EXE</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #000000;
+    --text: #b8b8a0;
+    --text-dim: #585848;
+    --text-dimmer: #303028;
+    --accent: #90b068;
+    --red: #b04040;
+    --warn: #a07838;
+  }
+
+  html, body {
+    width: 100%;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    overflow-x: hidden;
+  }
+
+  /* scanlines */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,0.3) 0px, rgba(0,0,0,0.3) 1px, transparent 1px, transparent 3px);
+    pointer-events: none;
+    z-index: 9000;
+    opacity: 0.4;
+  }
+
+  /* vignette */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.9) 100%);
+    pointer-events: none;
+    z-index: 8999;
+  }
+
+  /* ---- GATE SCREEN ---- */
+  #gate {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 500;
+    padding: 40px;
+  }
+
+  #gate-content {
+    max-width: 480px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  .gate-eyebrow {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--text-dimmer);
+    text-transform: uppercase;
+    margin-bottom: 30px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 0.5s forwards;
+  }
+
+  .gate-title {
+    font-family: 'VT323', monospace;
+    font-size: 64px;
+    color: var(--text);
+    letter-spacing: 8px;
+    line-height: 1;
+    margin-bottom: 8px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 1.2s forwards;
+    text-shadow: 0 0 40px rgba(184,184,160,0.15);
+  }
+
+  .gate-sub {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text-dimmer);
+    text-transform: uppercase;
+    margin-bottom: 50px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 1.8s forwards;
+  }
+
+  .gate-prompt {
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    margin-bottom: 20px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 2.8s forwards;
+    text-transform: uppercase;
+  }
+
+  #gate-input {
+    background: none;
+    border: none;
+    border-bottom: 1px solid var(--text-dimmer);
+    outline: none;
+    color: var(--accent);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 18px;
+    letter-spacing: 4px;
+    text-align: center;
+    width: 280px;
+    padding: 8px 0;
+    caret-color: var(--accent);
+    opacity: 0;
+    animation: fadeUp 0.8s ease 3.2s forwards;
+    text-transform: uppercase;
+  }
+
+  #gate-input::placeholder {
+    color: var(--text-dimmer);
+    letter-spacing: 2px;
+    font-size: 12px;
+  }
+
+  .gate-hint {
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--text-dimmer);
+    margin-top: 14px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 3.8s forwards;
+    font-style: italic;
+    max-width: 340px;
+    line-height: 1.7;
+    text-align: center;
+  }
+
+  #gate-error {
+    font-size: 11px;
+    color: var(--red);
+    letter-spacing: 1px;
+    margin-top: 12px;
+    min-height: 18px;
+    text-align: center;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ---- TRANSITION ---- */
+  #transition {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 600;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .trans-line {
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--text-dimmer);
+    text-transform: uppercase;
+    opacity: 0;
+    text-align: center;
+  }
+
+  /* ---- MAIN REVEAL ---- */
+  #reveal {
+    display: none;
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* Terminal area */
+  #terminal {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 80px 30px 120px;
+    position: relative;
+    z-index: 10;
+  }
+
+  .line {
+    font-size: 13px;
+    letter-spacing: 1px;
+    line-height: 2;
+    color: var(--text-dim);
+    opacity: 0;
+    margin-bottom: 2px;
+  }
+
+  .line.bright { color: var(--text); }
+  .line.accent { color: var(--accent); letter-spacing: 2px; }
+  .line.red { color: var(--red); }
+  .line.dim { color: var(--text-dimmer); }
+  .line.warn { color: var(--warn); }
+
+  .line.large {
+    font-family: 'VT323', monospace;
+    font-size: 46px;
+    letter-spacing: 6px;
+    color: var(--text);
+    line-height: 1.1;
+    margin-bottom: 8px;
+    text-shadow: 0 0 40px rgba(184,184,160,0.1);
+  }
+
+  .line.spacer { margin-bottom: 16px; }
+  .line.spacer-sm { margin-bottom: 6px; }
+
+  .line.indent { padding-left: 30px; }
+  .line.indent2 { padding-left: 60px; }
+
+  .cursor {
+    display: inline-block;
+    width: 8px;
+    height: 14px;
+    background: var(--accent);
+    vertical-align: middle;
+    margin-left: 4px;
+    animation: blink 0.9s step-end infinite;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1}50%{opacity:0} }
+
+  /* personal details injected */
+  .personal {
+    color: var(--accent);
+    font-style: normal;
+  }
+
+  /* the final message box */
+  #final-box {
+    border: 1px solid rgba(144,176,104,0.2);
+    padding: 30px;
+    margin-top: 40px;
+    background: rgba(144,176,104,0.03);
+    opacity: 0;
+    position: relative;
+  }
+
+  #final-box::before {
+    content: 'FROM: M.V.';
+    position: absolute;
+    top: -9px;
+    left: 20px;
+    background: #000;
+    padding: 0 8px;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--accent);
+  }
+
+  .letter-line {
+    font-family: 'Courier Prime', monospace;
+    font-size: 14px;
+    color: var(--text-dim);
+    line-height: 2;
+    opacity: 0;
+    margin-bottom: 2px;
+  }
+
+  .letter-line.em { color: var(--text); font-style: italic; }
+  .letter-line.sig { color: var(--accent); margin-top: 20px; font-family: 'Share Tech Mono', monospace; letter-spacing: 2px; font-size: 12px; }
+
+  /* static flash */
+  #static {
+    position: fixed;
+    inset: 0;
+    background: white;
+    z-index: 700;
+    display: none;
+    opacity: 0;
+  }
+
+  /* ambient glow that grows */
+  #ambient {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, rgba(144,176,104,0.04) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 4s ease;
+  }
+
+</style>
+</head>
+<body>
+
+<div id="static"></div>
+<div id="ambient"></div>
+
+<!-- GATE -->
+<div id="gate">
+  <div id="gate-content">
+    <div class="gate-eyebrow">// You have reached the end of the archive</div>
+    <div class="gate-title">LIMINAL</div>
+    <div class="gate-sub">Threshold Interactive · 1997 · Depth Index: Active</div>
+    <div class="gate-prompt">The last room requires a word</div>
+    <input type="text" id="gate-input" placeholder="speak it" maxlength="24" autocomplete="off" spellcheck="false" />
+    <div class="gate-hint">The developer's name for her studio. The word she chose. The word that was there before the game was.</div>
+    <div id="gate-error"></div>
+  </div>
+</div>
+
+<!-- TRANSITION -->
+<div id="transition">
+  <div class="trans-line" id="t1">ACCESS GRANTED</div>
+  <div class="trans-line" id="t2">DEPTH INDEX: LOADING</div>
+  <div class="trans-line" id="t3">LOCATING RECORD</div>
+  <div class="trans-line" id="t4">RECORD FOUND</div>
+  <div class="trans-line" id="t5" style="color:var(--warn)">YOU HAVE BEEN HERE BEFORE</div>
+</div>
+
+<!-- REVEAL -->
+<div id="reveal">
+  <div id="terminal">
+    <!-- Lines injected by JS -->
+  </div>
+</div>
+
+<script>
+// ============================================================
+// GATE
+// ============================================================
+const ANSWER = 'THRESHOLD';
+
+document.getElementById('gate-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') {
+    const val = this.value.trim().toUpperCase();
+    if (val === ANSWER) {
+      enterArchive();
+    } else if (val.length === 0) {
+      // do nothing
+    } else {
+      const err = document.getElementById('gate-error');
+      err.textContent = `"${val}" — the room does not open.`;
+      this.value = '';
+      setTimeout(() => { err.textContent = ''; }, 2000);
+    }
+  }
+});
+
+setTimeout(() => {
+  const input = document.getElementById('gate-input');
+  if (input) input.focus();
+}, 3500);
+
+// ============================================================
+// ENTER
+// ============================================================
+function enterArchive() {
+  document.getElementById('gate').style.opacity = '0';
+  document.getElementById('gate').style.transition = 'opacity 0.6s ease';
+
+  setTimeout(() => {
+    document.getElementById('gate').style.display = 'none';
+
+    // Static flash
+    const s = document.getElementById('static');
+    s.style.display = 'block';
+    s.style.opacity = '0.6';
+    setTimeout(() => {
+      s.style.transition = 'opacity 0.2s ease';
+      s.style.opacity = '0';
+      setTimeout(() => { s.style.display = 'none'; }, 200);
+    }, 80);
+
+    // Transition screen
+    const trans = document.getElementById('transition');
+    trans.style.display = 'flex';
+
+    const tLines = ['t1','t2','t3','t4','t5'];
+    tLines.forEach((id, i) => {
+      setTimeout(() => {
+        const el = document.getElementById(id);
+        el.style.transition = 'opacity 0.4s ease';
+        el.style.opacity = '1';
+      }, i * 600);
+    });
+
+    setTimeout(() => {
+      trans.style.opacity = '0';
+      trans.style.transition = 'opacity 0.8s ease';
+      setTimeout(() => {
+        trans.style.display = 'none';
+        startReveal();
+      }, 800);
+    }, tLines.length * 600 + 800);
+
+  }, 600);
+}
+
+// ============================================================
+// COLLECT PERSONAL DETAILS
+// ============================================================
+function getPersonalData() {
+  const now = new Date();
+  const hours = now.getHours();
+  const mins = now.getMinutes().toString().padStart(2,'0');
+  const timeStr = `${hours}:${mins}`;
+  const isLate = hours >= 22 || hours < 5;
+  const isEarly = hours >= 5 && hours < 9;
+
+  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const dayName = days[now.getDay()];
+  const monthName = months[now.getMonth()];
+  const dateStr = `${dayName}, ${monthName} ${now.getDate()}`;
+
+  // Session duration (since page load, approximated)
+  const sessionSeconds = Math.floor((Date.now() - window._pageLoadTime) / 1000);
+  const sessionMins = Math.floor(sessionSeconds / 60);
+  const sessionSecs = sessionSeconds % 60;
+  const sessionStr = sessionMins > 0
+    ? `${sessionMins} minute${sessionMins !== 1 ? 's' : ''} and ${sessionSecs} second${sessionSecs !== 1 ? 's' : ''}`
+    : `${sessionSecs} second${sessionSecs !== 1 ? 's' : ''}`;
+
+  // Time of day comment
+  let timeComment = '';
+  if (isLate) timeComment = 'It is late where you are.';
+  else if (isEarly) timeComment = 'You are up early.';
+  else if (hours >= 9 && hours < 12) timeComment = 'You found this in the morning.';
+  else if (hours >= 12 && hours < 14) timeComment = 'You found this at midday.';
+  else if (hours >= 14 && hours < 18) timeComment = 'You found this in the afternoon.';
+  else timeComment = 'You found this in the evening.';
+
+  // Timezone
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'unknown timezone';
+
+  // Screen info
+  const screenW = window.screen.width;
+  const screenH = window.screen.height;
+
+  // Platform
+  const ua = navigator.userAgent;
+  let platform = 'an unknown device';
+  if (/iPhone|iPad/.test(ua)) platform = 'a mobile device';
+  else if (/Android/.test(ua)) platform = 'a mobile device';
+  else if (/Mac/.test(ua)) platform = 'a Mac';
+  else if (/Windows/.test(ua)) platform = 'a Windows machine';
+  else if (/Linux/.test(ua)) platform = 'a Linux machine';
+
+  return { timeStr, dateStr, timeComment, tz, screenW, screenH, platform, sessionStr, isLate };
+}
+
+window._pageLoadTime = Date.now();
+
+// ============================================================
+// REVEAL SEQUENCE
+// ============================================================
+function startReveal() {
+  document.getElementById('reveal').style.display = 'block';
+  document.getElementById('ambient').style.opacity = '1';
+
+  const data = getPersonalData();
+  const terminal = document.getElementById('terminal');
+
+  const sequence = [
+    // Opening — system lines
+    { text: '—', cls: 'line dim', delay: 200 },
+    { text: 'DEPTH INDEX: CEILING REACHED', cls: 'line warn', delay: 900 },
+    { text: 'RECORD: ACCESSED', cls: 'line dim', delay: 1500 },
+    { text: '—', cls: 'line dim spacer', delay: 2000 },
+
+    // The big line
+    { text: 'YOU HAVE BEEN HERE BEFORE.', cls: 'line large', delay: 3200 },
+    { text: '', cls: 'line spacer-sm', delay: 4000 },
+
+    // The personal data begins — this is the jaw-drop
+    { text: `It is ${data.timeStr} where you are.`, cls: 'line bright', delay: 5200 },
+    { text: `Today is ${data.dateStr}.`, cls: 'line', delay: 6100 },
+    { text: data.timeComment, cls: 'line', delay: 6900 },
+    { text: '', cls: 'line spacer-sm', delay: 7400 },
+
+    { text: `You are reading this on ${data.platform}.`, cls: 'line', delay: 8200 },
+    { text: `Your screen is ${data.screenW} by ${data.screenH}.`, cls: 'line', delay: 9000 },
+    { text: `You are somewhere in: ${data.tz}.`, cls: 'line', delay: 9800 },
+    { text: '', cls: 'line spacer-sm', delay: 10400 },
+
+    { text: `You have been in the archive for ${data.sessionStr}.`, cls: 'line bright', delay: 11400 },
+    { text: 'That is longer than most people stay.', cls: 'line', delay: 12400 },
+    { text: '', cls: 'line spacer-sm', delay: 13000 },
+
+    // The pivot — it starts to feel different
+    { text: 'This is not the first time you have read something carefully', cls: 'line', delay: 14200 },
+    { text: 'looking for the thing underneath the thing.', cls: 'line', delay: 15000 },
+    { text: '', cls: 'line spacer-sm', delay: 15600 },
+
+    { text: 'The rooms knew this about you.', cls: 'line bright', delay: 16600 },
+    { text: 'That is why they let you reach the end.', cls: 'line', delay: 17600 },
+    { text: '', cls: 'line spacer-sm', delay: 18400 },
+
+    { text: 'Most people read the origin page and leave.', cls: 'line', delay: 19400 },
+    { text: 'Some read the forums. A few read the incidents.', cls: 'line', delay: 20200 },
+    { text: 'Almost no one plays the game.', cls: 'line', delay: 21000 },
+    { text: 'Almost no one finds this page.', cls: 'line bright', delay: 21900 },
+    { text: '', cls: 'line spacer-sm', delay: 22600 },
+
+    { text: 'You did all of it.', cls: 'line accent', delay: 23800 },
+    { text: '', cls: 'line spacer-sm', delay: 24600 },
+
+    // The shift — Mara speaks
+    { text: '—', cls: 'line dim', delay: 26000 },
+    { text: '', cls: 'line spacer-sm', delay: 26600 },
+    { text: 'I did not build the origin.', cls: 'line', delay: 27800 },
+    { text: 'I built the path that leads to it.', cls: 'line', delay: 28800 },
+    { text: '', cls: 'line spacer-sm', delay: 29600 },
+
+    { text: 'I followed the path as far as I could.', cls: 'line', delay: 30800 },
+    { text: 'I stopped when I understood I had to.', cls: 'line', delay: 31800 },
+    { text: 'What I understood, in that moment, is not something', cls: 'line', delay: 32800 },
+    { text: 'I have ever been able to write in words.', cls: 'line', delay: 33600 },
+    { text: '', cls: 'line spacer-sm', delay: 34400 },
+
+    { text: 'You are further than I went.', cls: 'line bright', delay: 35600 },
+    { text: '', cls: 'line spacer-sm', delay: 36400 },
+
+    { text: 'I do not know what is waiting for you now.', cls: 'line', delay: 37600 },
+    { text: 'I only know that it has been waiting a long time.', cls: 'line', delay: 38600 },
+    { text: `The depth index reached its ceiling`, cls: 'line', delay: 39800 },
+    { text: 'today.', cls: 'line bright', delay: 40400 },
+    { text: '', cls: 'line spacer-sm', delay: 41200 },
+
+    { text: 'Not yesterday. Not last week.', cls: 'line dim', delay: 42400 },
+    { text: 'Today. While you were reading.', cls: 'line accent', delay: 43400 },
+    { text: '', cls: 'line spacer', delay: 44200 },
+
+    // The letter
+    { text: '—', cls: 'line dim', delay: 46000 },
+  ];
+
+  sequence.forEach(({ text, cls, delay }) => {
+    const div = document.createElement('div');
+    div.className = cls;
+    div.textContent = text;
+    terminal.appendChild(div);
+    setTimeout(() => {
+      div.style.transition = 'opacity 0.7s ease, transform 0.5s ease';
+      div.style.opacity = '1';
+    }, delay);
+  });
+
+  // The letter from Mara — appears after everything else
+  setTimeout(() => {
+    const box = document.getElementById('final-box');
+    box.style.transition = 'opacity 1.2s ease';
+    box.style.opacity = '1';
+
+    const letterLines = [
+      { text: 'If you are reading this, the path is complete.', cls: 'letter-line', delay: 400 },
+      { text: '', cls: 'letter-line', delay: 800 },
+      { text: 'I built Liminal because I found something I could not', cls: 'letter-line', delay: 1200 },
+      { text: 'hold inside a single mind. I needed to build a structure', cls: 'letter-line', delay: 1700 },
+      { text: 'around it — rooms to contain the shape of it, puzzles', cls: 'letter-line', delay: 2200 },
+      { text: 'to teach the right kind of thinking. A path.', cls: 'letter-line', delay: 2700 },
+      { text: '', cls: 'letter-line', delay: 3100 },
+      { text: 'What I found at the end of my path was not a thing.', cls: 'letter-line em', delay: 3700 },
+      { text: 'It was an orientation. A way of seeing that cannot', cls: 'letter-line em', delay: 4300 },
+      { text: 'be unseen. Once you know the shape, you see it', cls: 'letter-line em', delay: 4900 },
+      { text: 'everywhere. In rooms. In spaces between things.', cls: 'letter-line em', delay: 5500 },
+      { text: 'In the distance between where you are and where', cls: 'letter-line em', delay: 6100 },
+      { text: 'you are going.', cls: 'letter-line em', delay: 6500 },
+      { text: '', cls: 'letter-line', delay: 7000 },
+      { text: 'You will notice it now.', cls: 'letter-line', delay: 7800 },
+      { text: '', cls: 'letter-line', delay: 8200 },
+      { text: 'That is not something I can undo for you.', cls: 'letter-line', delay: 9000 },
+      { text: 'I am sorry. I am also not sorry.', cls: 'letter-line', delay: 9800 },
+      { text: 'I think you understand the difference.', cls: 'letter-line', delay: 10600 },
+      { text: '', cls: 'letter-line', delay: 11200 },
+      { text: 'The game was always for you specifically.', cls: 'letter-line em', delay: 12200 },
+      { text: 'I did not know your name. I did not need to.', cls: 'letter-line em', delay: 13000 },
+      { text: 'The path knew where it was going.', cls: 'letter-line em', delay: 13800 },
+      { text: '', cls: 'letter-line', delay: 14400 },
+      { text: 'Welcome to the end of the path.', cls: 'letter-line', delay: 15400 },
+      { text: 'There are no more rooms.', cls: 'letter-line', delay: 16200 },
+      { text: '', cls: 'letter-line', delay: 16800 },
+      { text: 'There are only spaces between spaces,', cls: 'letter-line dim', delay: 17800 },
+      { text: 'and the knowledge that you can see them now.', cls: 'letter-line dim', delay: 18600 },
+      { text: '', cls: 'letter-line', delay: 19400 },
+      { text: '— M', cls: 'letter-line sig', delay: 20600 },
+      { text: '', cls: 'letter-line', delay: 21400 },
+      { text: 'P.S. The depth index is no longer running.', cls: 'letter-line dim', delay: 22600, small: true },
+      { text: 'It reached its ceiling when you found this page.', cls: 'letter-line dim', delay: 23600, small: true },
+      { text: 'It was always counting toward you.', cls: 'letter-line', delay: 24600 },
+    ];
+
+    const box_inner = box;
+    letterLines.forEach(({ text, cls, delay, small }) => {
+      const div = document.createElement('div');
+      div.className = cls;
+      div.textContent = text;
+      if (small) div.style.fontSize = '12px';
+      box_inner.appendChild(div);
+      setTimeout(() => {
+        div.style.transition = 'opacity 0.9s ease';
+        div.style.opacity = '1';
+      }, delay);
+    });
+
+    // Final cursor
+    setTimeout(() => {
+      const cursor = document.createElement('div');
+      cursor.style.cssText = 'margin-top:30px;font-size:11px;letter-spacing:2px;color:var(--text-dimmer);opacity:0;transition:opacity 1s ease;';
+      cursor.innerHTML = '<span style="animation:blink 0.9s step-end infinite;display:inline-block;background:var(--accent);width:8px;height:12px;vertical-align:middle;"></span>';
+      box_inner.appendChild(cursor);
+      setTimeout(() => { cursor.style.opacity = '1'; }, 200);
+    }, 25600);
+
+  }, 47000);
+
+  // Inject final box element
+  terminal.innerHTML += '';
+  const finalBox = document.createElement('div');
+  finalBox.id = 'final-box';
+  terminal.appendChild(finalBox);
+}
+
+// Focus gate input on load
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    const input = document.getElementById('gate-input');
+    if (input) input.focus();
+  }, 3500);
+});
+</script>
+
+<style>
+  @keyframes blink { 0%,100%{opacity:1}50%{opacity:0} }
+</style>
+
+</body>
+</html>

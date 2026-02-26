@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LIMINAL.EXE — Forum Archive</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a08;
+    --bg2: #0f0f0c;
+    --panel: #111110;
+    --border: #2a2a24;
+    --border-bright: #3d3d30;
+    --text: #c8c8b0;
+    --text-dim: #6a6a58;
+    --text-dimmer: #3a3a2e;
+    --accent: #a0c878;
+    --accent-dim: #4a6838;
+    --warn: #c89050;
+    --warn-dim: #6a4820;
+    --red: #c85050;
+    --red-dim: #3a1818;
+    --scanline: rgba(0,0,0,0.15);
+    --glow: rgba(160,200,120,0.06);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Courier Prime', monospace;
+    font-size: 14px;
+    line-height: 1.7;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, var(--scanline) 0px, var(--scanline) 1px, transparent 1px, transparent 3px);
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.35;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.6) 100%);
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  .shell { max-width: 900px; margin: 0 auto; padding: 0 20px; }
+
+  /* HEADER */
+  .site-header {
+    border-bottom: 1px solid var(--border);
+    padding: 12px 0;
+    position: sticky;
+    top: 0;
+    background: rgba(10,10,8,0.97);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+  }
+
+  .site-header .shell { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+
+  .site-logo {
+    font-family: 'VT323', monospace;
+    font-size: 26px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-shadow: 0 0 20px rgba(160,200,120,0.4);
+    text-decoration: none;
+  }
+  .site-logo span { color: var(--text-dim); font-size: 18px; }
+
+  nav { display: flex; gap: 0; }
+  nav a {
+    color: var(--text-dim);
+    text-decoration: none;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    padding: 6px 14px;
+    border: 1px solid transparent;
+    text-transform: uppercase;
+    transition: all 0.15s;
+  }
+  nav a:hover { color: var(--accent); border-color: var(--accent-dim); background: var(--glow); }
+  nav a.active { color: var(--accent); border-color: var(--border-bright); background: var(--panel); }
+
+  .header-status { font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--text-dimmer); letter-spacing: 1px; }
+  .dot { display: inline-block; width: 6px; height: 6px; background: var(--accent); border-radius: 50%; margin-right: 6px; animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.2} }
+
+  /* PAGE HEADER */
+  .page-header { padding: 40px 0 30px; border-bottom: 1px solid var(--border); }
+  .page-eyebrow { font-family: 'Share Tech Mono', monospace; font-size: 10px; letter-spacing: 3px; color: var(--text-dimmer); text-transform: uppercase; margin-bottom: 14px; }
+  .page-title { font-family: 'VT323', monospace; font-size: 48px; color: var(--text); letter-spacing: 4px; margin-bottom: 8px; }
+  .page-desc { font-size: 13px; color: var(--text-dim); max-width: 580px; line-height: 1.8; }
+
+  /* SECTION LABEL */
+  .section-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--text-dimmer);
+    text-transform: uppercase;
+    padding: 30px 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* FORUM INDEX TABLE */
+  .forum-index {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    margin-bottom: 40px;
+  }
+
+  .forum-index-header {
+    display: grid;
+    grid-template-columns: 1fr 80px 120px 100px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text-dimmer);
+    text-transform: uppercase;
+  }
+
+  .forum-row {
+    display: grid;
+    grid-template-columns: 1fr 80px 120px 100px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s;
+    align-items: start;
+    gap: 10px;
+  }
+  .forum-row:last-child { border-bottom: none; }
+  .forum-row:hover { background: rgba(160,200,120,0.03); }
+
+  .thread-title {
+    font-size: 13px;
+    color: var(--text);
+    margin-bottom: 3px;
+    transition: color 0.1s;
+  }
+  .forum-row:hover .thread-title { color: var(--accent); }
+
+  .thread-preview {
+    font-size: 11px;
+    color: var(--text-dimmer);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .thread-replies { font-family: 'Share Tech Mono', monospace; font-size: 12px; color: var(--text-dim); }
+  .thread-date { font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--text-dimmer); letter-spacing: 1px; }
+  .thread-author { font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--text-dimmer); letter-spacing: 1px; }
+
+  .thread-tag {
+    display: inline-block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    padding: 1px 5px;
+    margin-left: 8px;
+    text-transform: uppercase;
+  }
+  .tag-warning { background: var(--warn-dim); color: var(--warn); }
+  .tag-closed { background: var(--red-dim); color: var(--red); }
+  .tag-pinned { background: var(--accent-dim); color: var(--accent); }
+  .tag-deleted { background: #222; color: var(--text-dimmer); text-decoration: line-through; }
+
+  /* THREAD VIEW */
+  .thread-view { display: none; }
+  .thread-view.open { display: block; }
+
+  .thread-back {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    cursor: pointer;
+    padding: 14px 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: color 0.1s;
+    text-transform: uppercase;
+  }
+  .thread-back:hover { color: var(--accent); }
+
+  .thread-header {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    padding: 20px;
+    margin-bottom: 2px;
+  }
+
+  .thread-header-title {
+    font-family: 'VT323', monospace;
+    font-size: 28px;
+    color: var(--text);
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+
+  .thread-header-meta {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dimmer);
+    letter-spacing: 1px;
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  /* POSTS */
+  .post {
+    border: 1px solid var(--border);
+    border-top: none;
+    background: var(--panel);
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    min-height: 100px;
+  }
+
+  .post-sidebar {
+    border-right: 1px solid var(--border);
+    padding: 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: rgba(0,0,0,0.15);
+  }
+
+  .post-username {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 1px;
+  }
+
+  .post-username.inactive { color: var(--text-dimmer); }
+  .post-username.deleted { color: var(--red); text-decoration: line-through; }
+
+  .post-role {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    color: var(--text-dimmer);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .post-join {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    color: var(--text-dimmer);
+    letter-spacing: 1px;
+    margin-top: 4px;
+  }
+
+  .post-count {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    color: var(--text-dimmer);
+    letter-spacing: 1px;
+  }
+
+  .post-status {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    margin-top: 6px;
+    padding: 2px 6px;
+    display: inline-block;
+  }
+
+  .status-active { color: var(--accent); border: 1px solid var(--accent-dim); }
+  .status-inactive { color: var(--text-dimmer); border: 1px solid var(--border); }
+  .status-gone { color: var(--red); border: 1px solid var(--red-dim); }
+
+  .post-body {
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .post-timestamp {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    color: var(--text-dimmer);
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+
+  .post-text {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.9;
+  }
+
+  .post-text em { color: var(--text-dimmer); font-style: italic; }
+  .post-text strong { color: var(--text); font-weight: 700; }
+  .post-text .quote {
+    border-left: 2px solid var(--border-bright);
+    padding: 8px 12px;
+    margin: 8px 0;
+    color: var(--text-dimmer);
+    font-size: 12px;
+    font-style: italic;
+    background: rgba(0,0,0,0.2);
+  }
+
+  .post-text .highlight { color: var(--warn); }
+  .post-text .red { color: var(--red); }
+
+  .post.system-post {
+    border-color: var(--red-dim);
+    background: rgba(58,24,24,0.3);
+  }
+
+  .post.system-post .post-sidebar { background: rgba(58,24,24,0.4); }
+
+  .post.notable {
+    border-color: var(--warn-dim);
+  }
+
+  /* DELETED POST */
+  .post-deleted {
+    border: 1px solid var(--border);
+    border-top: none;
+    background: rgba(0,0,0,0.3);
+    padding: 12px 16px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dimmer);
+    letter-spacing: 1px;
+    text-align: center;
+  }
+
+  /* THREAD CLOSED BANNER */
+  .thread-closed {
+    border: 1px solid var(--red-dim);
+    border-top: none;
+    background: rgba(58,24,24,0.2);
+    padding: 12px 20px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--red);
+    letter-spacing: 2px;
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  /* BLINK */
+  .blink { animation: blink 1.2s step-end infinite; }
+  @keyframes blink { 0%,100%{opacity:1}50%{opacity:0} }
+
+  .new-badge {
+    display: inline-block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--bg);
+    background: var(--red);
+    padding: 2px 6px;
+    margin-left: 8px;
+    text-transform: uppercase;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  .fade-in { opacity: 0; animation: fadeIn 0.5s ease forwards; }
+  @keyframes fadeIn { to { opacity: 1; } }
+
+  /* FOOTER */
+  .site-footer { border-top: 1px solid var(--border); padding: 30px 0; margin-top: 60px; }
+  .footer-inner { display: flex; justify-content: space-between; align-items: flex-start; gap: 30px; }
+  .footer-logo { font-family: 'VT323', monospace; font-size: 20px; color: var(--text-dimmer); letter-spacing: 3px; margin-bottom: 8px; }
+  .footer-text { font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--text-dimmer); line-height: 1.7; max-width: 300px; }
+
+  @media (max-width: 600px) {
+    .forum-index-header, .forum-row { grid-template-columns: 1fr 60px; }
+    .forum-index-header > *:nth-child(3), .forum-index-header > *:nth-child(4),
+    .forum-row > *:nth-child(3), .forum-row > *:nth-child(4) { display: none; }
+    .post { grid-template-columns: 100px 1fr; }
+    .footer-inner { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="shell">
+    <a href="liminal-archive.html" class="site-logo">LIMINAL<span>.EXE</span></a>
+    <nav>
+      <a href="liminal-archive.html">Origin</a>
+      <a href="liminal-game.html">Play</a>
+      <a href="#" class="active">Forums</a>
+      <a href="liminal-incidents.html">Incidents</a>
+      <a href="liminal-final.html">??? <span class="blink">_</span></a>
+    </nav>
+    <div class="header-status">
+      <span class="dot"></span>ARCHIVE ONLINE — LAST UPDATED: <span style="color:var(--warn)">3 DAYS AGO</span>
+    </div>
+  </div>
+</header>
+
+<main>
+<div class="shell">
+
+  <!-- PAGE HEADER -->
+  <section class="page-header">
+    <div class="page-eyebrow">// FORUM ARCHIVE — RECOVERED THREADS 1997–2009</div>
+    <div class="page-title">THE BOARDS</div>
+    <p class="page-desc">
+      These threads were recovered from the original Liminal community boards before the server went offline in 2011. Some posts have been lost. Some users requested deletion. A few deletions appear to have happened without the user's involvement. The archive is presented as-is, with minimal editorial intervention. Names have not been changed.
+    </p>
+  </section>
+
+  <!-- FORUM INDEX -->
+  <div id="forum-index-view">
+    <div class="section-label">// Thread Index — 14 of 1,893 posts preserved</div>
+
+    <div class="forum-index fade-in">
+      <div class="forum-index-header">
+        <div>Thread</div>
+        <div>Replies</div>
+        <div>Last Post</div>
+        <div>Started</div>
+      </div>
+
+      <!-- THREADS -->
+      <div class="forum-row" onclick="openThread('intro')">
+        <div>
+          <div class="thread-title">Welcome / Rules <span class="thread-tag tag-pinned">PINNED</span></div>
+          <div class="thread-preview">Post here to introduce yourself. Be respectful. No spoilers in thread titles.</div>
+        </div>
+        <div class="thread-replies">312</div>
+        <div class="thread-date">Aug 2009<br><span class="thread-author">cartographer_null</span></div>
+        <div class="thread-date">Oct 1997</div>
+      </div>
+
+      <div class="forum-row" onclick="openThread('hands')">
+        <div>
+          <div class="thread-title">my hands solved the spiral room without me <span class="thread-tag tag-warning">NOTED</span></div>
+          <div class="thread-preview">this is going to sound insane but i need to write it down somewhere</div>
+        </div>
+        <div class="thread-replies">47</div>
+        <div class="thread-date">Jan 1998<br><span class="thread-author">[account deleted]</span></div>
+        <div class="thread-date">Nov 1997</div>
+      </div>
+
+      <div class="forum-row" onclick="openThread('rooms')">
+        <div>
+          <div class="thread-title">confirmed room count — is it actually 34?</div>
+          <div class="thread-preview">I've been mapping everything and I think there are more. Not sure how to verify.</div>
+        </div>
+        <div class="thread-replies">89</div>
+        <div class="thread-date">Mar 2002<br><span class="thread-author">geometrist_j</span></div>
+        <div class="thread-date">Dec 1997</div>
+      </div>
+
+      <div class="forum-row" onclick="openThread('voss')">
+        <div>
+          <div class="thread-title">has anyone actually spoken to Mara Voss</div>
+          <div class="thread-preview">I emailed the address on the site. Got a reply but I'm not sure it was from her.</div>
+        </div>
+        <div class="thread-replies">31</div>
+        <div class="thread-date">Apr 1998<br><span class="thread-author">hextile</span></div>
+        <div class="thread-date">Feb 1998</div>
+      </div>
+
+      <div class="forum-row" onclick="openThread('gone')">
+        <div>
+          <div class="thread-title">where did hextile go <span class="thread-tag tag-warning">NOTABLE</span></div>
+          <div class="thread-preview">they were here every day for three months and then just stopped</div>
+        </div>
+        <div class="thread-replies">22</div>
+        <div class="thread-date">Jun 1998<br><span class="thread-author">geometrist_j</span></div>
+        <div class="thread-date">May 1998</div>
+      </div>
+
+      <div class="forum-row" onclick="openThread('chamber')">
+        <div>
+          <div class="thread-title">the chamber — everything we know <span class="thread-tag tag-warning">NOTABLE</span></div>
+          <div class="thread-preview">Compiling all references to rooms beyond room 34. There's more here than I thought.</div>
+        </div>
+        <div class="thread-replies">204</div>
+        <div class="thread-date">Nov 2004<br><span class="thread-author">pale_surveyor</span></div>
+        <div class="thread-date">Jan 2002</div>
+      </div>
+
+      <div class="forum-row" onclick="openThread('interview')">
+        <div>
+          <div class="thread-title">Pixel Geist interview — full translation + my notes</div>
+          <div class="thread-preview">"I did not design what is at the origin. I only designed the path." What does this mean?</div>
+        </div>
+        <div class="thread-replies">67</div>
+        <div class="thread-date">Sep 2003<br><span class="thread-author">pale_surveyor</span></div>
+        <div class="thread-date">Mar 2002</div>
+      </div>
+
+      <div class="forum-row" onclick="openThread('sleep')">
+        <div>
+          <div class="thread-title">i keep solving puzzles in my sleep <span class="thread-tag tag-warning">NOTED</span></div>
+          <div class="thread-preview">this is the third time. I wake up with the solution written on paper next to my bed</div>
+        </div>
+        <div class="thread-replies">38</div>
+        <div class="thread-date">Jul 2005<br><span class="thread-author">mireille_d</span></div>
+        <div class="thread-date">Jun 2005</div>
+      </div>
+
+      <div class="forum-row" onclick="openThread('depth')">
+        <div>
+          <div class="thread-title">depth index — what is it and why is it indeterminate</div>
+          <div class="thread-preview">I hex-edited the executable. Found something in the room data I can't explain.</div>
+        </div>
+        <div class="thread-replies">51</div>
+        <div class="thread-date">Feb 2007<br><span class="thread-author">cartographer_null</span></div>
+        <div class="thread-date">Nov 2006</div>
+      </div>
+
+      <div class="forum-row" onclick="openThread('brandt')">
+        <div>
+          <div class="thread-title">Klaus Brandt cannot find Mara Voss — update from interviewer <span class="thread-tag tag-warning">NOTABLE</span></div>
+          <div class="thread-preview">He posted here directly. Says there's no record of her existence before 1994.</div>
+        </div>
+        <div class="thread-replies">143</div>
+        <div class="thread-date">Dec 2003<br><span class="thread-author">pale_surveyor</span></div>
+        <div class="thread-date">Nov 2003</div>
+      </div>
+
+      <div class="forum-row" onclick="openThread('silence')">
+        <div>
+          <div class="thread-title">is anyone still here <span class="thread-tag tag-warning">NOTABLE</span></div>
+          <div class="thread-preview">Everyone seems to have gone quiet. Posting to see if anyone responds.</div>
+        </div>
+        <div class="thread-replies">4</div>
+        <div class="thread-date">Sep 2009<br><span class="thread-author">cartographer_null</span></div>
+        <div class="thread-date">Aug 2009</div>
+      </div>
+
+      <div class="forum-row" onclick="openThread('last')">
+        <div>
+          <div class="thread-title">I think I found it <span class="thread-tag tag-closed">LAST POST</span> <span class="new-badge">recovered</span></div>
+          <div class="thread-preview">I think it found me first. Don't come looking.</div>
+        </div>
+        <div class="thread-replies">0</div>
+        <div class="thread-date">Aug 31 2009<br><span class="thread-author">cartographer_null</span></div>
+        <div class="thread-date">Aug 31 2009</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- THREAD VIEWS (hidden until clicked) -->
+  <div id="thread-container"></div>
+
+</div>
+</main>
+
+<footer class="site-footer">
+  <div class="shell">
+    <div class="footer-inner">
+      <div>
+        <div class="footer-logo">LIMINAL.EXE</div>
+        <div class="footer-text">Unofficial community archive. Maintained by one person.<br>Do not play alone.</div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+
+const threads = {
+
+  intro: {
+    title: 'Welcome / Rules',
+    date: 'October 14, 1997',
+    starter: 'threshold_m',
+    replies: 312,
+    posts: [
+      {
+        user: 'threshold_m', role: 'Developer', join: 'Oct 1997', count: 3, status: 'gone',
+        date: 'Oct 14, 1997 — 09:12',
+        text: `Welcome to the Liminal community board.<br><br>A few requests:<br><br>— No spoilers in thread titles. Some people are finding their own way through. Please respect that.<br><br>— If you experience something you cannot explain, post it here. I am reading.<br><br>— If the game does something unexpected, do not assume it is a bug.<br><br>— <strong>Do not play alone if you can help it.</strong><br><br>That last one is not a rule. It is a suggestion I wish I had followed myself.`
+      },
+      {
+        user: 'hextile', role: 'Member', join: 'Oct 1997', count: 847, status: 'gone',
+        date: 'Oct 14, 1997 — 11:47',
+        text: `Thanks for making this. I've only played an hour but I already need to talk to someone about it. The room geometry is doing something to my brain. In a good way I think.`
+      },
+      {
+        user: 'geometrist_j', role: 'Member', join: 'Nov 1997', count: 1203, status: 'inactive',
+        date: 'Nov 02, 1997 — 14:33',
+        text: `Just found this through a friend. Played through room 3 last night. <em>The ceiling is lower than it should be for the dimensions of the floor.</em> I keep thinking about that line. How did she write that into the description? The dimensions don't add up and I've checked three times now. It's not a typo. The room is genuinely geometrically impossible and the game KNOWS it.`
+      },
+      {
+        user: 'threshold_m', role: 'Developer', join: 'Oct 1997', count: 3, status: 'gone',
+        date: 'Nov 03, 1997 — 08:01',
+        text: `geometrist_j — yes. That was intentional. All the rooms are. The spaces I built do not follow the rules of spaces that can exist. I spent a long time learning how to do that. You get used to it eventually.<br><br><em>I think.</em>`
+      },
+    ]
+  },
+
+  hands: {
+    title: 'my hands solved the spiral room without me',
+    date: 'November 19, 1997',
+    starter: 'hextile',
+    replies: 47,
+    notable: true,
+    posts: [
+      {
+        user: 'hextile', role: 'Member', join: 'Oct 1997', count: 847, status: 'gone',
+        date: 'Nov 19, 1997 — 22:47',
+        text: `this is going to sound insane but i need to write it down somewhere and this feels like the right place<br><br>i was stuck on the spiral room for three days. the rotating tile thing. i couldn't figure out the logic. i tried everything i could think of.<br><br>last night i sat down to try again and i just started clicking. i wasn't thinking. i was kind of zoned out, thinking about something else entirely. and then the room opened.<br><br>i wrote down what i'd clicked, the sequence. i've looked at it for an hour. <strong>i cannot figure out the logic of it.</strong> it works. it definitely works. i did it again this morning and it opened again. but i cannot explain WHY it works. the sequence doesn't follow any pattern i can identify.<br><br>my hands knew before my brain did. has anyone else had this?`
+      },
+      {
+        user: 'geometrist_j', role: 'Member', join: 'Nov 1997', count: 1203, status: 'inactive',
+        date: 'Nov 19, 1997 — 23:15',
+        text: `Yes. Room 7 for me. The mirror logic one. I solved it on autopilot and then couldn't reconstruct the reasoning afterward. I assumed I'd just internalized the pattern without realizing it. But reading your post I'm not so sure.`
+      },
+      {
+        user: 'pale_surveyor', role: 'Member', join: 'Dec 1997', count: 2891, status: 'inactive',
+        date: 'Nov 20, 1997 — 08:22',
+        text: `I've been reading about something called "procedural intuition" — the idea that complex pattern recognition can happen below conscious processing. Your hands learned the sequence before your reasoning mind caught up. That's probably what happened.<br><br>...That said I've also been having dreams about the rooms. Which is new for me with a game.`
+      },
+      {
+        user: 'hextile', role: 'Member', join: 'Oct 1997', count: 847, status: 'gone',
+        date: 'Nov 20, 1997 — 19:04',
+        text: `pale_surveyor that's reassuring. I keep telling myself it's just pattern recognition.<br><br>Update: I showed my solution to my flatmate who is much better at logic puzzles than me and he stared at it for twenty minutes and said, and I quote: "this sequence is not solvable by the rules you've described. but it works. so either the rules are wrong or something else is happening."`
+      },
+      {
+        user: 'threshold_m', role: 'Developer', join: 'Oct 1997', count: 3, status: 'gone',
+        date: 'Nov 21, 1997 — 06:58',
+        text: `I have been reading this thread.<br><br>The spiral room has a solution. I built it. The logic is there. But I should tell you: <strong>the logic is not the kind of logic you are used to.</strong> The puzzle operates on a principle I do not have a good word for in English. In Czech I would say <em>prostupnost</em> — permeability, or the quality of passing through. Your flatmate is right that the stated rules don't produce the solution. The solution comes from something adjacent to the rules.<br><br>Some people find this quickly. This tells me something about those people. I have not decided what.`
+      },
+      {
+        user: 'hextile', role: 'Member', join: 'Oct 1997', count: 847, status: 'gone',
+        date: 'Nov 22, 1997 — 14:11',
+        text: `"something adjacent to the rules." I'm going to be thinking about this for a long time.<br><br>Does this mean there are more solutions? Like, other people might solve it differently?`
+      },
+      {
+        user: 'threshold_m', role: 'Developer', join: 'Oct 1997', count: 3, status: 'gone',
+        date: 'Nov 22, 1997 — 15:30',
+        text: `There is one solution per person. They are not all the same solution.`
+      },
+      {
+        user: 'geometrist_j', role: 'Member', join: 'Nov 1997', count: 1203, status: 'inactive',
+        date: 'Nov 22, 1997 — 16:47',
+        text: `<span class="red">wait what</span>`
+      },
+      {
+        deleted: true, date: 'Nov 23 1997', reason: 'User requested deletion'
+      },
+      {
+        deleted: true, date: 'Nov 23 1997', reason: 'User requested deletion'
+      },
+      {
+        user: 'pale_surveyor', role: 'Member', join: 'Dec 1997', count: 2891, status: 'inactive',
+        date: 'Nov 29, 1997 — 11:02',
+        text: `Hextile hasn't posted since the 22nd. Has anyone heard from them?<br><br>Also. "There is one solution per person. They are not all the same solution." I haven't been able to stop thinking about this. <em>How.</em> How is that possible. The game is a static file. It doesn't change. How can it give different solutions to different people?`
+      },
+      {
+        user: 'threshold_m', role: 'Developer', join: 'Oct 1997', count: 3, status: 'gone',
+        date: 'Nov 30, 1997 — 07:14',
+        text: `The game doesn't change. But the people who play it are not the same.<br><br>I should not have said that much. I am going to stop posting in this thread.`
+      },
+    ]
+  },
+
+  voss: {
+    title: 'has anyone actually spoken to Mara Voss',
+    date: 'February 8, 1998',
+    starter: 'hextile',
+    posts: [
+      {
+        user: 'hextile', role: 'Member', join: 'Oct 1997', count: 847, status: 'gone',
+        date: 'Feb 08, 1998 — 18:22',
+        text: `I emailed the address on the site a few weeks ago. Got a reply.<br><br>I wasn't sure I was going to post this but I need other people to read it.<br><br>Her reply was three sentences: <em>"Yes. You are further in than most people get. Please be careful with the remaining rooms."</em><br><br>I hadn't told her where I was in the game. I hadn't told her anything except my name.`
+      },
+      {
+        user: 'pale_surveyor', role: 'Member', join: 'Dec 1997', count: 2891, status: 'inactive',
+        date: 'Feb 08, 1998 — 20:45',
+        text: `Okay. That's. Okay.<br><br>How did she know where you were in the game?`
+      },
+      {
+        user: 'hextile', role: 'Member', join: 'Oct 1997', count: 847, status: 'gone',
+        date: 'Feb 08, 1998 — 21:11',
+        text: `I don't know. I've been trying to figure out if there's telemetry in the executable. geometrist_j, you're better at this stuff than me — is there any way the game is phoning home?`
+      },
+      {
+        user: 'geometrist_j', role: 'Member', join: 'Nov 1997', count: 1203, status: 'inactive',
+        date: 'Feb 09, 1998 — 09:33',
+        text: `I checked. No network calls. I ran it with a packet sniffer. Nothing. The game does not communicate with anything external. I am confident about this.<br><br>I don't have an explanation.`
+      },
+      {
+        user: 'hextile', role: 'Member', join: 'Oct 1997', count: 847, status: 'gone',
+        date: 'Feb 09, 1998 — 14:02',
+        text: `She replied again. I didn't email her a second time. She just replied.<br><br>"I know you are trying to find room 35. Stop. Not because it will hurt you. Because you are not ready and it will only show you something you cannot yet use. There is a right time to find the depth index and this is not it."<br><br>I had not told ANYONE about room 35. I hadn't even posted about it here. I was keeping notes privately.<br><br>I don't know what to do with this.`
+      },
+      {
+        user: 'pale_surveyor', role: 'Member', join: 'Dec 1997', count: 2891, status: 'inactive',
+        date: 'Feb 10, 1998 — 10:19',
+        text: `Hextile please respond. Are you okay?`
+      },
+      {
+        user: 'hextile', role: 'Member', join: 'Oct 1997', count: 847, status: 'gone',
+        date: 'Feb 10, 1998 — 16:55',
+        text: `I'm fine. Sorry. I needed a day.<br><br>I replied asking how she knew. Her response: <em>"The rooms remember who has been in them. I built them to do that. I didn't think anyone would get this far this quickly."</em><br><br>I asked her what was in the depth index. She didn't reply to that one. Her email started bouncing two days later.`
+      },
+    ]
+  },
+
+  gone: {
+    title: 'where did hextile go',
+    date: 'May 3, 1998',
+    posts: [
+      {
+        user: 'geometrist_j', role: 'Member', join: 'Nov 1997', count: 1203, status: 'inactive',
+        date: 'May 03, 1998 — 11:40',
+        text: `Hextile was here every single day from October to March. Posted nearly 900 times. And then on March 16th, nothing. Account still exists. Never logged in again.<br><br>This is two days after Mara Voss's last post. I'm probably reading too much into that.`
+      },
+      {
+        user: 'pale_surveyor', role: 'Member', join: 'Dec 1997', count: 2891, status: 'inactive',
+        date: 'May 03, 1998 — 14:22',
+        text: `I tried emailing them. No response. The last thing they posted publicly was in the Voss thread. The last thing they posted at all was a private message to me on March 15th. I'm going to reproduce it here because I think it's relevant and I don't think they'd mind now.<br><br><div class="quote">"I found something in the executable. Not a room. More like a address that the rooms point toward. I don't know how to describe it better than that. Like all 34 rooms are oriented toward a specific location that isn't in the game. Like they're all windows looking at the same thing from different angles. I'm going to try to get to it. I'll tell you what I find. If I don't post in the next few days, don't look for it yourself. Please."</div><br>They didn't post in the next few days.`
+      },
+      {
+        user: 'geometrist_j', role: 'Member', join: 'Nov 1997', count: 1203, status: 'inactive',
+        date: 'May 04, 1998 — 09:15',
+        text: `I'm going to say what everyone is thinking: this is probably a coincidence. People disappear from internet forums all the time. Life happens. The mundane explanation is almost certainly correct.<br><br>I'm going to keep telling myself that.`
+      },
+      {
+        user: 'pale_surveyor', role: 'Member', join: 'Dec 1997', count: 2891, status: 'inactive',
+        date: 'May 04, 1998 — 17:08',
+        text: `I looked up how to find someone from an internet username. I can't. I don't even know what country they're in. Were in.<br><br>I hope they're fine. I think they're fine. The mundane explanation is almost certainly correct.<br><br>I'm not going to look for the address in the executable.`
+      },
+      {
+        user: 'new_member_1999', role: 'Member', join: 'Jan 1999', count: 12, status: 'inactive',
+        date: 'Jan 22, 1999 — 20:01',
+        text: `Just found this forum. Found this thread. Just wanted to say — hextile was my older brother. He's fine. He just got really into a different project and kind of went off the internet for a while. He's okay.<br><br>He told me not to play the game. He was pretty intense about it. I'm going to play the game.`
+      },
+    ]
+  },
+
+  chamber: {
+    title: 'the chamber — everything we know',
+    date: 'January 14, 2002',
+    notable: true,
+    posts: [
+      {
+        user: 'pale_surveyor', role: 'Member', join: 'Dec 1997', count: 2891, status: 'inactive',
+        date: 'Jan 14, 2002 — 16:30',
+        text: `It's been four years. I've been keeping notes the whole time. I want to compile everything we know about the room beyond room 34 — the one people have started calling "the chamber." I want to do this carefully, with sources, because there's a lot of speculation floating around and I want to separate what we know from what we've guessed.<br><br><strong>What we know:</strong><br><br>1. Mara Voss confirmed to hextile that there is something in the executable she called a "depth index."<br>2. Hextile described all 34 rooms as oriented toward a single location "like windows looking at the same thing from different angles."<br>3. Voss said in the Pixel Geist interview that "if you trace the shape completely, you arrive at its origin" and that she "did not design what is at the origin."<br>4. Three separate players (hextile, username r_null, username tessellated_eight) have reported briefly seeing a room that isn't room 34. All three reported the same detail independently: <strong>the room has no walls. Or rather: the walls are there but they are made of something that isn't geometry.</strong><br>5. All three stopped playing within two weeks of reporting this.`
+      },
+      {
+        user: 'cartographer_null', role: 'Member', join: 'Mar 2001', count: 1644, status: 'gone',
+        date: 'Jan 15, 2002 — 08:45',
+        text: `Good thread. I want to add something from my own experience that I haven't posted publicly before.<br><br>I got to room 32 last year. This is further than almost anyone has documented. In room 32 there is a puzzle that doesn't seem to have a solution — it's described in the wiki as "unsolvable state 11." I sat with it for three weeks. And then one night I realized: <strong>it's not unsolvable. The solution requires you to apply a rule from room 7 inside room 32. The rooms are connected by rules, not by doors.</strong><br><br>When I solved it, the room didn't open a passage. It just went still. And I had a feeling — I don't know how else to describe this — like something on the other side of the room had turned to look at me.<br><br>I stopped playing for six months after that.`
+      },
+      {
+        user: 'mireille_d', role: 'Member', join: 'Apr 2003', count: 441, status: 'inactive',
+        date: 'Apr 17, 2003 — 22:14',
+        text: `I'm new here but I've been reading everything. I want to add a data point.<br><br>I've been playing for two months. I got to room 28. Standard progress. And then last Tuesday I woke up at 3am and sat down at my computer and opened the game and <em>I was in a room I had never been in before.</em> I don't know which room. The walls were covered in a script I didn't recognize. There was no puzzle I could identify. I sat there for about ten minutes and then the game crashed.<br><br>I haven't been able to get back to it. I've been in rooms 1–28 again dozens of times since then. The room I was in at 3am doesn't seem to be accessible through normal play.<br><br>I don't sleepwalk. I've never sleepwalked.`
+      },
+      {
+        user: 'cartographer_null', role: 'Member', join: 'Mar 2001', count: 1644, status: 'gone',
+        date: 'Apr 18, 2003 — 09:22',
+        text: `mireille_d — what time did you say? 3am exactly? <br><br>Two other people have mentioned 3am in this forum. I've been keeping a note of it. I wasn't going to say anything because it sounds like too much. But that's three of us now.`
+      },
+      {
+        deleted: true, date: 'Apr 18, 2003', reason: 'Post removed by user'
+      },
+      {
+        user: 'pale_surveyor', role: 'Member', join: 'Dec 1997', count: 2891, status: 'inactive',
+        date: 'Nov 12, 2004 — 14:30',
+        text: `Updating this thread after two more years of research.<br><br>I've now found 7 independent accounts of players seeing the unnamed room. The consistent details across all accounts: (1) walls made of something described variously as "not geometry," "folded space," "the inside of a thought." (2) No puzzle in the traditional sense. (3) A presence. Every account mentions a presence. Something that is aware of the player. (4) None of the 7 players finished the game afterward. Most stopped playing within days.<br><br>I am going to keep playing. I want to see it. I am aware that this is probably not a good idea. I'm doing it anyway.`
+      },
+    ]
+  },
+
+  depth: {
+    title: 'depth index — what is it and why is it indeterminate',
+    date: 'November 3, 2006',
+    posts: [
+      {
+        user: 'cartographer_null', role: 'Member', join: 'Mar 2001', count: 1644, status: 'gone',
+        date: 'Nov 03, 2006 — 21:18',
+        text: `I finally did what hextile did in 1998. I hex-edited the executable.<br><br>The depth index is real. It's a data structure that sits adjacent to the room data. It doesn't describe rooms — it describes something that the rooms are oriented toward, like hextile said. But it's not a coordinate. It's not any data format I recognize. <strong>It is a number that changes each time I open the file.</strong><br><br>Not randomly. The number grows. Incrementally. Every time I open the file, the number is slightly larger than it was before.<br><br>It has been growing since 1997. The current value, if I treat it as a counter, represents approximately 3,400 days since the game was first run on a machine that wasn't Mara Voss's.<br><br>The counter started when someone else first played it. It has been running ever since. It doesn't require the game to be running. It doesn't require a network connection. <strong>It is just. Running.</strong>`
+      },
+      {
+        user: 'pale_surveyor', role: 'Member', join: 'Dec 1997', count: 2891, status: 'inactive',
+        date: 'Nov 04, 2006 — 10:45',
+        text: `That's not possible. A value in a static file cannot increment itself without code executing. That requires a running process.<br><br>Please tell me I'm wrong. I want you to explain to me how I'm wrong.`
+      },
+      {
+        user: 'cartographer_null', role: 'Member', join: 'Mar 2001', count: 1644, status: 'gone',
+        date: 'Nov 04, 2006 — 14:22',
+        text: `You're not wrong. I know. I've checked it on three different machines, one of which has never been connected to the internet, one of which I formatted and reinstalled the OS before copying the file over. The value is the same on all three machines. <strong>And it's different from what it was this morning.</strong><br><br>I've been sitting here for four hours trying to produce an explanation that doesn't require me to accept that the game is doing something physically impossible. I don't have one.`
+      },
+      {
+        user: 'mireille_d', role: 'Member', join: 'Apr 2003', count: 441, status: 'inactive',
+        date: 'Nov 05, 2006 — 09:01',
+        text: `I checked my copy. I can see the value cartographer_null is describing. I watched it for ten minutes. It changed twice while I was watching.<br><br>I'm closing the file now. I'm closing it and I'm not going to think about this for a while.`
+      },
+      {
+        user: 'cartographer_null', role: 'Member', join: 'Mar 2001', count: 1644, status: 'gone',
+        date: 'Nov 06, 2006 — 02:14',
+        text: `Update: I extrapolated the growth rate forward. If it continues at the current rate, the depth index will reach what appears to be a maximum value — a ceiling encoded elsewhere in the file — in approximately 3 years.<br><br>I don't know what happens when it reaches the ceiling.<br><br>I'm going to find out.<br><br>I need to sleep. I've been awake for 31 hours.`
+      },
+    ]
+  },
+
+  sleep: {
+    title: 'i keep solving puzzles in my sleep',
+    date: 'June 11, 2005',
+    notable: true,
+    posts: [
+      {
+        user: 'mireille_d', role: 'Member', join: 'Apr 2003', count: 441, status: 'inactive',
+        date: 'Jun 11, 2005 — 07:45',
+        text: `this is the third time this has happened and i'm writing it down before the feeling fades<br><br>i woke up at 3:something this morning. i know i had been dreaming about the rooms — i don't remember the dream but i know. there was a piece of paper next to my bed with a sequence written on it. my handwriting. i don't remember writing it.<br><br>it is a solution to the puzzle in room 19. i have been stuck on room 19 for two months. i copied the sequence into the game and it worked.<br><br>the first time i thought i was sleepwalking to my desk and doing it half-asleep. but i've moved my computer to a different room now and i still wake up with the solution next to my bed. i haven't been going to the computer. the solution is just appearing.<br><br>i'm not scared. i probably should be. i'm mostly just... grateful? which i realize is strange.`
+      },
+      {
+        user: 'pale_surveyor', role: 'Member', join: 'Dec 1997', count: 2891, status: 'inactive',
+        date: 'Jun 11, 2005 — 11:30',
+        text: `This happened to me in 2001. Twice. I didn't post about it because I thought people would think I was making it up.<br><br>One of the solutions I woke up with was for a puzzle in room 31 that the game hadn't shown me yet. I found the room three weeks later. The solution worked.`
+      },
+      {
+        user: 'cartographer_null', role: 'Member', join: 'Mar 2001', count: 1644, status: 'gone',
+        date: 'Jun 12, 2005 — 08:44',
+        text: `Mireille — this is consistent with what Voss said about solutions being "adjacent to the rules" and different for each player. I think the game is communicating through you. Not with you. <em>Through</em> you. Your sleeping mind is closer to whatever logic the rooms operate on.<br><br>I don't say that to frighten you. I think it means you're further along than you know.`
+      },
+      {
+        user: 'mireille_d', role: 'Member', join: 'Apr 2003', count: 441, status: 'inactive',
+        date: 'Jun 12, 2005 — 22:15',
+        text: `"not with you. through you."<br><br>I've been staring at that all day. I don't know if it makes me more or less afraid.<br><br>Last night: another solution. Room 26 this time. I'm not stuck on room 26. I haven't reached room 26 yet.<br><br>Something is running ahead of me and leaving the answers like breadcrumbs. I don't know what it wants me to find at the end of the trail.`
+      },
+    ]
+  },
+
+  brandt: {
+    title: 'Klaus Brandt cannot find Mara Voss — update from interviewer',
+    date: 'November 4, 2003',
+    notable: true,
+    posts: [
+      {
+        user: 'klausbrandt_pg', role: 'Guest', join: 'Nov 2003', count: 1, status: 'gone',
+        date: 'Nov 04, 2003 — 16:22',
+        text: `Hello. I am Klaus Brandt. I wrote the Pixel Geist interview with Mara Voss in 1998. I found this forum while trying to track her down for a follow-up piece. I have been searching for six months.<br><br>I want to share what I've found, which is: almost nothing.<br><br>There is no record of a Mara Voss at Charles University in Prague in any year. There is no business registration for Threshold Interactive in any European country. The email address she used to correspond with me no longer exists — not bounces, the domain simply does not exist and appears never to have existed, which is technically not possible given that I received email from it.<br><br>The only evidence I have that she existed at all is my own memory, the printed interview, and the game itself.<br><br>It is as if she appeared fully formed in 1994 and was never there.`
+      },
+      {
+        user: 'pale_surveyor', role: 'Member', join: 'Dec 1997', count: 2891, status: 'inactive',
+        date: 'Nov 04, 2003 — 18:55',
+        text: `Mr. Brandt — thank you for posting this. This community has been speculating about Voss for years and this is the most concrete information we've had.<br><br>Can I ask: in the interview, she made a comment that was redacted in the published version. The section that reads "████████████████████████████." What was in that gap?`
+      },
+      {
+        user: 'klausbrandt_pg', role: 'Guest', join: 'Nov 2003', count: 1, status: 'gone',
+        date: 'Nov 05, 2003 — 09:14',
+        text: `I didn't redact it. I printed the interview as I received it. That gap was in her original email. She typed those exact characters in place of something she decided not to say.<br><br>I assumed at the time it was a stylistic choice. Looking back at the original email, the gap is exactly 28 characters. I have wondered since what takes 28 characters to say.`
+      },
+      {
+        user: 'cartographer_null', role: 'Member', join: 'Mar 2001', count: 1644, status: 'gone',
+        date: 'Nov 05, 2003 — 14:07',
+        text: `28 characters. I've been counting words and phrases since I read that. Nothing fits cleanly. Except:<br><br>"surrounded by what I had let through" — 34 characters, no.<br>"no longer in control of the process" — 36 characters, no.<br>"visited by something I had made room for" — 41, no.<br>"shown something that used me to arrive" — 38, no.<br><br>I keep coming back to something shorter. Something that doesn't take 28 characters to say but takes 28 characters to admit.<br><br>I think she was trying to tell Brandt that something came through. And she stopped herself.`
+      },
+      {
+        user: 'klausbrandt_pg', role: 'Guest', join: 'Nov 2003', count: 1, status: 'gone',
+        date: 'Nov 06, 2003 — 11:00',
+        text: `I think you're right. I've been thinking about that gap for five years. I'm going to stop thinking about it now. I'm going to stop working on this piece. I should have stopped a long time ago.<br><br>The game is beautiful. I wish I had never played it. Those two things are both completely true.`
+      },
+    ]
+  },
+
+  interview: {
+    title: 'Pixel Geist interview — full translation + my notes',
+    date: 'March 2, 2002',
+    posts: [
+      {
+        user: 'pale_surveyor', role: 'Member', join: 'Dec 1997', count: 2891, status: 'inactive',
+        date: 'Mar 02, 2002 — 15:17',
+        text: `I've been working on a full translation of the Pixel Geist interview. I speak German, not fluently but enough, and the published English version cuts several exchanges. I want to document them here.<br><br>The main thing that was cut from the English version is an exchange near the beginning where Brandt asks her why she chose to distribute the game for free. Her answer in German:<br><br><div class="quote">"Because it is not for sale. The game is not a product. It is a record. You do not sell a record of something. You make it available to whoever is ready to find it. Some people will find it and feel nothing. Some people will find it and feel exactly what I wanted them to feel. A very small number of people will find it and feel what I felt when I built it. I am building it for those people. I don't know yet who they are."</div><br>That last sentence is the one I keep coming back to. She wrote it in 1997 and didn't know who they were yet. But the game does. The rooms remember. That's what she told hextile. So the game is waiting. Still. For whoever it is.`
+      },
+      {
+        user: 'cartographer_null', role: 'Member', join: 'Mar 2001', count: 1644, status: 'gone',
+        date: 'Mar 03, 2002 — 09:50',
+        text: `"A very small number of people will find it and feel what I felt when I built it."<br><br>What did she feel when she built it. We keep circling this question. She said in the interview she "followed the architecture as far as she was able" and then stopped. She said she stopped because she understood she needed to. What does that understanding feel like. What could you feel that would make you stop.<br><br>I think about this more than is probably healthy.`
+      },
+    ]
+  },
+
+  silence: {
+    title: 'is anyone still here',
+    date: 'August 14, 2009',
+    notable: true,
+    posts: [
+      {
+        user: 'cartographer_null', role: 'Member', join: 'Mar 2001', count: 1644, status: 'gone',
+        date: 'Aug 14, 2009 — 19:33',
+        text: `pale_surveyor hasn't posted in 3 weeks. mireille_d, same. I sent emails to both. Nothing.<br><br>This has happened before. People drift away. It's been 12 years since the game came out. People have lives.<br><br>It's different this time though. The way it happened. Pale_surveyor's last post was mid-sentence. They were writing something in the chamber thread and just stopped. The post is still there, half-finished.<br><br>I'm probably being paranoid. I've been spending a lot of time with the depth index. I think the ceiling value is close. The counter is almost there.<br><br>Is anyone still reading this?`
+      },
+      {
+        user: 'new_visitor_09', role: 'Member', join: 'Aug 2009', count: 2, status: 'inactive',
+        date: 'Aug 22, 2009 — 11:04',
+        text: `I'm here. Found this place last week. I just finished room 34. I didn't know there was anything beyond it until I started reading these threads.<br><br>Now I don't know if I should keep going.`
+      },
+      {
+        user: 'cartographer_null', role: 'Member', join: 'Mar 2001', count: 1644, status: 'gone',
+        date: 'Aug 23, 2009 — 00:47',
+        text: `new_visitor_09 — don't. Read everything in this forum first. All of it. Then make your decision with full information.<br><br>I'm going to try to reach the ceiling value tonight. The counter should be there or very close. I've been preparing for this for three years. I've read everything hextile found. I've read everything pale_surveyor documented. I think I know what to do when I get to the other side of it.<br><br>I probably won't post tonight after. I'll post in the morning with what I found.`
+      },
+      {
+        user: 'cartographer_null', role: 'Member', join: 'Mar 2001', count: 1644, status: 'gone',
+        date: 'Aug 24, 2009 — 08:55',
+        text: `Still here. Nothing happened last night. Counter hasn't reached the ceiling yet. Maybe my extrapolation was off.<br><br>Going to wait.`
+      },
+    ]
+  },
+
+  last: {
+    title: 'I think I found it',
+    date: 'August 31, 2009',
+    closed: true,
+    system: true,
+    posts: [
+      {
+        user: 'cartographer_null', role: 'Member', join: 'Mar 2001', count: 1644, status: 'gone',
+        date: 'Aug 31, 2009 — 02:17',
+        text: `I think I found it.<br><br>I think it found me first.<br><br>Don't come looking.`,
+        system: true
+      },
+      {
+        deleted: true, date: 'Aug 31, 2009 — 02:18', reason: 'Account deleted by user'
+      },
+    ],
+    afterNote: `This post was recovered from a web crawler archive. The account "cartographer_null" was deleted on August 31, 2009 at 02:18 — one minute after this post was made. No other posts were made to this forum after this date. The forum went inactive. This archive was established in 2011 to preserve what remained.`
+  },
+
+};
+
+function openThread(id) {
+  const thread = threads[id];
+  if (!thread) return;
+
+  document.getElementById('forum-index-view').style.display = 'none';
+  const container = document.getElementById('thread-container');
+  container.innerHTML = '';
+
+  const view = document.createElement('div');
+  view.className = 'thread-view open fade-in';
+
+  // Back button
+  const back = document.createElement('div');
+  back.className = 'thread-back';
+  back.innerHTML = '← Back to thread index';
+  back.onclick = () => {
+    container.innerHTML = '';
+    document.getElementById('forum-index-view').style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  view.appendChild(back);
+
+  // Thread header
+  const header = document.createElement('div');
+  header.className = 'thread-header' + (thread.system ? ' system-post' : '');
+  header.innerHTML = `
+    <div class="thread-header-title">${thread.title}</div>
+    <div class="thread-header-meta">
+      <span>STARTED: ${thread.date}</span>
+      <span>BY: ${thread.starter || thread.posts[0].user}</span>
+      <span>REPLIES: ${thread.replies || thread.posts.length - 1}</span>
+      ${thread.closed ? '<span style="color:var(--red)">THREAD CLOSED</span>' : ''}
+    </div>
+  `;
+  view.appendChild(header);
+
+  // Posts
+  thread.posts.forEach(post => {
+    if (post.deleted) {
+      const del = document.createElement('div');
+      del.className = 'post-deleted';
+      del.innerHTML = `[POST REMOVED — ${post.date} — Reason: ${post.reason}]`;
+      view.appendChild(del);
+      return;
+    }
+
+    const postEl = document.createElement('div');
+    postEl.className = 'post' + (post.system ? ' system-post' : '') + (thread.notable && thread.posts.indexOf(post) === 0 ? ' notable' : '');
+
+    const statusClass = post.status === 'active' ? 'status-active' : post.status === 'gone' ? 'status-gone' : 'status-inactive';
+    const statusText = post.status === 'active' ? 'ACTIVE' : post.status === 'gone' ? 'ACCOUNT GONE' : 'INACTIVE';
+    const usernameClass = post.status === 'gone' ? 'deleted' : post.status === 'inactive' ? 'inactive' : '';
+
+    postEl.innerHTML = `
+      <div class="post-sidebar">
+        <div class="post-username ${usernameClass}">${post.user}</div>
+        <div class="post-role">${post.role}</div>
+        <div class="post-join">joined: ${post.join}</div>
+        <div class="post-count">posts: ${post.count || 1}</div>
+        <div class="post-status ${statusClass}">${statusText}</div>
+      </div>
+      <div class="post-body">
+        <div class="post-timestamp">${post.date}</div>
+        <div class="post-text">${post.text}</div>
+      </div>
+    `;
+    view.appendChild(postEl);
+  });
+
+  // Closed banner
+  if (thread.closed) {
+    const closed = document.createElement('div');
+    closed.className = 'thread-closed';
+    closed.textContent = '— Thread closed — No further replies possible —';
+    view.appendChild(closed);
+  }
+
+  // After note
+  if (thread.afterNote) {
+    const note = document.createElement('div');
+    note.style.cssText = 'border:1px solid var(--red-dim);border-top:none;background:rgba(58,24,24,0.15);padding:16px 20px;font-family:Share Tech Mono,monospace;font-size:11px;color:var(--red);line-height:1.7;letter-spacing:1px;';
+    note.innerHTML = `⚠ CURATOR NOTE: ${thread.afterNote}`;
+    view.appendChild(note);
+  }
+
+  container.appendChild(view);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+</script>
+</body>
+</html>
